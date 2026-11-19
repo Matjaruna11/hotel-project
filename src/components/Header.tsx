@@ -28,18 +28,7 @@ export default function Header() {
             <span>Granada HOTEL</span>
           </div>
         </div>
-
-        {/* زر لقائمة الجوال */}
-        <button
-         className="menu-toggle"
-         //هذا السطر يعكس حالة القائمة اذا مغلقة يفتحها واذا مفتوحة يغلقها
-         onClick={() => setMenuOpen(!menuOpen)}
-         aria-label="فتح وإغلاق القائمة"
-         aria-expanded={menuOpen}
-         >
-          {menuOpen ? "X" : "☰"}
-          </button>
-
+        
           {/* روابط الموقع */}
         <nav className={`navigation ${menuOpen ? "active" : ""}`}>
 
@@ -50,8 +39,20 @@ export default function Header() {
           <a href="#contact" onClick={() => setMenuOpen(false)}>{t("contact")}</a>
 
         </nav>
-
+      {/* 3. حاوية الأزرار في الطرف المقابل (تضم زر اللغة وزر القائمة معاً) */}
+      <div className="header-actions">
         <LanguageSwitcher />
+        {/* زر لقائمة الجوال */}
+        <button
+         className="menu-toggle"
+         //هذا السطر يعكس حالة القائمة اذا مغلقة يفتحها واذا مفتوحة يغلقها
+         onClick={() => setMenuOpen(!menuOpen)}
+         aria-label="فتح وإغلاق القائمة"
+         aria-expanded={menuOpen}
+         >
+          {menuOpen ? "X" : "☰"}
+          </button>
+        </div>
 
       </header> 
         

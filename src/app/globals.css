@@ -24,7 +24,6 @@ body {
   font-family: 'Alexandria', sans-serif;
   background: var(--cream);
   color: var(--text);
-  direction: rtl;
 }
 
 a {
@@ -704,4 +703,11 @@ button {
 .service-card:hover .service-link {
   color: #172b35;
   gap: 14px;
+}
+
+/* حاوية تجمع زر اللغة وزر القائمة في أقصى الطرف */
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
