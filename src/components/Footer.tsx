@@ -1,11 +1,13 @@
+import Image from "next/image";
 export default function Footer() {
   return (
     <footer>
       {   <footer className="footer">
         <div className="footer-logo">
-          <img
+          <Image
           src="/images/logo.png"
           alt="شعار فندق غرناطة"
+          width={50} height={50}
           className="logo-image"/>
           <div>
             <h3>فندق غرناطة</h3>

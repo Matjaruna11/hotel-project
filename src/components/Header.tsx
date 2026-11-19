@@ -3,6 +3,7 @@
 import { useState } from "react";
 import LanguageSwitcher from "./LanguageSwitcher";
 import { useLanguage } from "./LanguageProvider";
+import Image from "next/image";
 
 export default function Header() {
 
@@ -16,9 +17,10 @@ export default function Header() {
       <header className="header">
         
         <div className="logo">
-        <img
+        <Image
         src="/images/logo.png"
         alt="شعار فندق غرناطة"
+         width={50} height={50} 
         className="logo-image"
         />
           <div>

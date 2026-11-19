@@ -3,6 +3,7 @@
 import { translations } from "../lib/translations";
 import { useLanguage } from "../components/LanguageProvider";
 import Link from "next/link";
+import Image from "next/image";
 
 {/*للوصول للخدمات واضافة خدمة جديدة */}
 const services = [
@@ -143,9 +144,11 @@ export default function Home() {
               key={service.number}
             >
               <div className="service-image">
-                <img
+                <Image
                   src={service.image}
                   alt={service.title}
+                  width={500}
+                  height={300}
                 />
 
                 <span className="service-number">

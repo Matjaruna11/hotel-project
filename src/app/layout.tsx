@@ -3,7 +3,6 @@ import localFont from "next/font/local";
 import Footer from "../components/Footer";
 import Header from "../components/Header";
 import LanguageProvider from "../components/LanguageProvider";
-//@ts-ignore
 import "./globals.css";
 
 const geistSans = localFont({
