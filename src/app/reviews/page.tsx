@@ -1,3 +1,5 @@
+
+import Link from "next/link";
 export default function ReviewsPage() {
   return (
     <main className="service-page">
@@ -19,6 +21,25 @@ export default function ReviewsPage() {
           قيّم تجربتك معنا
         </a>
       </div>
+
+            <div style={{ textAlign: "center", marginTop: 24 }}>
+        <Link
+          href="/"
+          style={{
+            display: "inline-block",
+            padding: "10px 28px",
+            background: "#172b35",
+            color: "#fff",
+            borderRadius: 8,
+            textDecoration: "none",
+            fontWeight: "bold",
+            fontSize: 14,
+          }}
+        >
+          ← العودة للرئيسية
+        </Link>
+      </div>
+
     </main>
   );
 }
