@@ -109,16 +109,22 @@ button {
   cursor: pointer;
 }
 
+.website{
+  width: 100%;
+}
+
 /* HERO */
 
 .hero {
-  min-height: 590px;
+  height: 80vh;
+  width: 100%;
+  min-height: 595px;
+  max-height: 760px;
   position: relative;
   background-image: url('/images/bghotel.jpg');
-  background-position: center;
+  background-position: center 35%;
   background-size: cover;
-  display: flex;
-  align-items: center;
+  background-repeat: no-repeat;
   padding: 70px 10%;
   color: white;
 }
@@ -184,13 +190,24 @@ button {
 .room-card {
   position: absolute;
   bottom: 50px;
-  left: 10%;
   z-index: 2;
   background: rgba(255, 255, 255, 0.12);
   backdrop-filter: blur(12px);
-  border: 1px solid rgba(255,255,255,0.3);
+  border: 1px solid rgba(255, 255, 255, 0.3);
   padding: 22px 30px;
   min-width: 220px;
+  text-align: start;
+}
+
+[dir="rtl"] .room-card {
+  left: 10%;
+  right: auto;
+}
+
+/* في اللغات الأجنبية: تنتقل البطاقة ليمين الشاشة */
+[dir="ltr"] .room-card {
+  right: 10%;
+  left: auto;
 }
 
 .room-card span,
@@ -203,6 +220,23 @@ button {
   color: var(--gold);
   margin: 10px 0;
   font-size: 20px;
+}
+
+/* تنسيق الجوال */
+@media (max-width: 768px) {
+  .room-card {
+    bottom: 75px;
+  }
+
+  [dir="rtl"] .room-card {
+    left: 7%;
+    right: auto;
+  }
+
+  [dir="ltr"] .room-card {
+    right: 7%;
+    left: auto;
+  }
 }
 
 .hero-bottom {
@@ -286,7 +320,7 @@ button {
 }
 
 .service-image {
-  height: 230px;
+  height: 360px;
   position: relative;
   overflow: hidden;
 }
@@ -295,6 +329,7 @@ button {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center;
   transition: 0.5s;
 }
 
@@ -491,11 +526,6 @@ button {
     font-size: 12px;
   }
 
-  .room-card {
-    left: auto;
-    right: 7%;
-    bottom: 75px;
-  }
 
   .hero-bottom {
     right: 7%;
@@ -524,10 +554,6 @@ button {
 
   .services-grid {
     grid-template-columns: 1fr;
-  }
-
-  .service-image {
-    height: 250px;
   }
 
   .contact-section {

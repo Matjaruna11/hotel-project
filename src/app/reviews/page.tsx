@@ -11,7 +11,7 @@ export default function ReviewsPage() {
         </p>
 
         <a
-          href="PUT_GOOGLE_MAPS_REVIEW_LINK_HERE"
+          href="https://share.google/vSTPGXgugxhD3Q8sr"
           target="_blank"
           rel="noopener noreferrer"
           className="service-submit"

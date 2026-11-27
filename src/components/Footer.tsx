@@ -1,28 +1,84 @@
 import Image from "next/image";
+
 export default function Footer() {
   return (
-    <footer>
-      {   <footer className="footer">
-        <div className="footer-logo">
-          <Image
+    <footer className="footer" id="contact">
+      <div className="footer-logo">
+        <Image
           src="/images/logo.png"
           alt="شعار فندق غرناطة"
-          width={50} height={50}
-          className="logo-image"/>
-          <div>
-            <h3>فندق غرناطة</h3>
-            <span>Granada HOTEL</span>
-          </div>
+          width={50}
+          height={50}
+          className="logo-image"
+        />
+        <div>
+          <h3>فندق غرناطة</h3>
+          <span>Granada HOTEL</span>
         </div>
+      </div>
 
-        <p>
-          نسعد بخدمتكم ونتمنى لكم إقامة سعيدة.
-        </p>
+      <p>نسعد بخدمتكم ونتمنى لكم إقامة سعيدة.</p>
 
-        <span className="copyright">
-          © 2026 Granada HOTEL. ALL RIGHTS RESERVED.
-        </span>
-      </footer> }
+      <div
+        style={{
+          display: "flex",
+          gap: "14px",
+          justifyContent: "center",
+          alignItems: "center",
+          flexWrap: "wrap",
+          margin: "18px 0 22px",
+        }}
+      >
+        <a
+          href="https://share.google/vSTPGXgugxhD3Q8sr"
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "6px",
+            color: "#c5a46d",
+            border: "1px solid rgba(197, 164, 109, 0.45)",
+            padding: "7px 18px",
+            borderRadius: "20px",
+            fontSize: "14px",
+            textDecoration: "none",
+          }}
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+            <circle cx="12" cy="10" r="3" />
+          </svg>
+          <span>موقع الفندق</span>
+        </a>
+
+        <a
+          href="/admin"
+          style={{
+            color: "#cfd6d5",
+            border: "1px solid rgba(255, 255, 255, 0.15)",
+            padding: "7px 18px",
+            borderRadius: "20px",
+            fontSize: "14px",
+            textDecoration: "none",
+          }}
+        >
+          بوابة الإدارة
+        </a>
+      </div>
+
+      <span className="copyright" dir="ltr">
+        © 2026 Granada HOTEL. ALL RIGHTS RESERVED.
+      </span>
     </footer>
   );
 }

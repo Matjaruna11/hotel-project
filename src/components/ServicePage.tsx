@@ -1,91 +1,91 @@
 "use client";
 
-import { useLanguage } from "../components/LanguageProvider";
-import { useState } from "react";
+import Link from "next/link";
+import { useLanguage } from "./LanguageProvider";
 
 type ServicePageProps = {
   title: string;
   description: string;
-  options: string[];
+  options?: string[];
 };
 
-export default function ServicePage({
-  title,
-  description,
-  options,
-}: ServicePageProps) {
+const pageTexts: Record<string, { heading: string; body: string; back: string }> = {
+  ar: {
+    heading: "هذه الخدمة متاحة لنزلاء الفندق فقط",
+    body: "لبدء الطلب وإضافة المنتجات إلى سلتك، يرجى مسح رمز QR الموجود داخل غرفتك.",
+    back: "العودة إلى الرئيسية",
+  },
+  en: {
+    heading: "This service is available for hotel guests only",
+    body: "To place an order and add items to your cart, please scan the QR code inside your room.",
+    back: "Back to Home",
+  },
+  fr: {
+    heading: "Ce service est réservé uniquement aux clients de l'hôtel",
+    body: "Pour passer commande et ajouter des articles à votre panier, veuillez scanner le code QR dans votre chambre.",
+    back: "Retour à l'accueil",
+  },
+  id: {
+    heading: "Layanan ini hanya tersedia untuk tamu hotel",
+    body: "Untuk memesan dan menambahkan item ke keranjang Anda, silakan pindai kode QR di dalam kamar Anda.",
+    back: "Kembali ke Beranda",
+  },
+  tr: {
+    heading: "Bu hizmet yalnızca otel misafirleri içindir",
+    body: "Sipariş vermek ve sepetinize ürün eklemek için lütfen odanızdaki QR kodu tarayın.",
+    back: "Ana Sayfaya Dön",
+  },
+  uz: {
+    heading: "Ushbu xizmat faqat mehmonxona mehmonlari uchun",
+    body: "Buyurtma berish va savatga mahsulot qo‘shish uchun xonangizdagi QR kodni skanerlang.",
+    back: "Bosh sahifaga qaytish",
+  },
+};
 
-  const { t } = useLanguage();
-  const [selected, setSelected] = useState(options[0]);
-  const [quantity, setQuantity] = useState(1);
-  const [notes, setNotes] = useState("");
-
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-
-    alert(
-      `تم تسجيل طلبك التجريبي\nالخدمة: ${title}\nالطلب: ${selected}\nالكمية: ${quantity}`
-    );
-  }
+export default function ServicePage({ title, description }: ServicePageProps) {
+  const { language } = useLanguage();
+  const currentLang = language || "ar";
+  const text = pageTexts[currentLang] || pageTexts.ar;
 
   return (
-    <main className="service-page">
+    <main className="service-page" dir={currentLang === "ar" ? "rtl" : "ltr"}>
       <div className="service-page-header">
         <span className="section-label">Granada HOTEL</span>
         <h1>{title}</h1>
         <p>{description}</p>
       </div>
 
-      <form className="service-form" onSubmit={handleSubmit}>
-        <label>اختر الخدمة المطلوبة</label>
-
-        <select
-          value={selected}
-          onChange={(e) => setSelected(e.target.value)}
-        >
-          {options.map((option) => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
-        </select>
-
-        <label>{t("quantity")}</label>
-
-        <div className="quantity-control">
-          <button
-            type="button"
-            onClick={() => setQuantity(Math.max(1, quantity - 1))}
-          >
-            −
-          </button>
-
-          <span>{quantity}</span>
-
-          <button
-            type="button"
-            onClick={() => setQuantity(quantity + 1)}
-          >
-            +
-          </button>
-        </div>
-
-        <label>{t("notes")}</label>
-
-        <textarea
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          placeholder="اكتب ملاحظاتك هنا..."
-        />
-
-        <button type="submit" className="service-submit">
-          {t("send")}
-        </button>
-
-        <p className="demo-notice">
-          ملاحظة: إرسال الطلب تجريبي حالياً، وسيتم ربطه بلوحة الإدارة لاحقاً.
+      <div
+        style={{
+          maxWidth: 520,
+          margin: "30px auto",
+          padding: 30,
+          background: "#fff",
+          borderRadius: 14,
+          border: "1px solid #c5a46d",
+          textAlign: "center",
+        }}
+      >
+        <h3 style={{ color: "#172b35", marginBottom: 10 }}>
+          {text.heading}
+        </h3>
+        <p style={{ color: "#555", marginBottom: 20 }}>
+          {text.body}
         </p>
-      </form>
+        <Link
+          href="/"
+          style={{
+            display: "inline-block",
+            padding: "10px 22px",
+            background: "#172b35",
+            color: "#fff",
+            borderRadius: 8,
+            textDecoration: "none",
+          }}
+        >
+          {text.back}
+        </Link>
+      </div>
     </main>
   );
 }
