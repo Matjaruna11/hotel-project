@@ -282,33 +282,7 @@ export default function AdminPage() {
     }
   }
 
-  function exportOrdersCSV() {
-    const statusMap: Record<string, string> = {
-      new: "جديد",
-      processing: "قيد التنفيذ",
-      completed: "مكتمل",
-      cancelled: "ملغي",
-    };
-
-    const headers = ["رقم الطلب", "الغرفة", "الأصناف المطلوبة", "الملاحظات", "الإجمالي (ر.س)", "الحالة", "تاريخ الطلب"];
-    const rows = orders.map((o) => [
-      o.order_number,
-      o.room?.room_number || "",
-      (o.items || []).map((i: any) => `${i.product_name} (${i.quantity})`).join(" | "),
-      (o.notes || "لا يوجد").replace(/;/g, " - ").replace(/\n/g, " "),
-      o.total_amount,
-      statusMap[o.status] || o.status,
-      o.created_at ? new Date(o.created_at).toLocaleString("ar-SA") : "",
-    ]);
-
-    const csvContent = "\uFEFF" + [headers, ...rows].map((e) => e.join(";")).join("\n");
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `aljabri-orders-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-  }
+  
 
   useEffect(() => {
     const savedToken = token || localStorage.getItem("aljabri_admin_token") || "";
