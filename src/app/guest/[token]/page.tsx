@@ -4,17 +4,17 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useLanguage } from "../../../components/LanguageProvider";
+import { translations } from "../../../lib/translations";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
 
 const hotelDepartments = [
-  { name: "الاستقبال الرئيسي (24 ساعة)", ext: "0", phone: "+966120000001" },
-  { name: "خدمة الغرف والتنظيف", ext: "101", phone: "+966120000002" },
-  { name: "الكافيه والمطعم", ext: "102", phone: "+966120000003" },
-  { name: "خدمة المغسلة والكي", ext: "103", phone: "+966120000004" },
-  { name: "الصيانة والأمن", ext: "104", phone: "+966120000005" },
+  { nameKey: "deptReception", ext: "0", phone: "+966120000001" },
+  { nameKey: "deptRoomService", ext: "101", phone: "+966120000002" },
+  { nameKey: "deptCafe", ext: "102", phone: "+966120000003" },
+  { nameKey: "deptLaundry", ext: "103", phone: "+966120000004" },
+  { nameKey: "deptMaintenance", ext: "104", phone: "+966120000005" },
 ];
-
 
 export default function GuestPage({
   params,
@@ -22,7 +22,7 @@ export default function GuestPage({
   params: { token: string };
 }) {
   const searchParams = useSearchParams();
-  const { language } = useLanguage();
+  const { t, language } = useLanguage();
   const currentLang = language || "ar";
   const isRtl = currentLang === "ar";
 
@@ -49,12 +49,12 @@ export default function GuestPage({
 
         if (!response.ok) {
           throw new Error(
-            `خطأ ${response.status}: ${data.message || JSON.stringify(data)}`
+            `${data.message || "Invalid room token"}`
           );
         }
 
         setRoom(data.room);
-        localStorage.setItem("granada_guest_token", params.token);
+        localStorage.setItem("aljabri_guest_token", params.token);
 
         const servicesResponse = await fetch(`${API}/services`, {
           headers: { Accept: "application/json" },
@@ -89,7 +89,7 @@ export default function GuestPage({
       const result = await response.json();
 
       if (!response.ok) {
-        throw new Error("تعذر تحميل الخدمة");
+        throw new Error("Failed to load service");
       }
 
       setSelectedService(result.data);
@@ -133,7 +133,6 @@ export default function GuestPage({
     const items = Object.values(cart);
 
     if (items.length === 0) {
-      alert("السلة فارغة");
       return;
     }
 
@@ -160,24 +159,25 @@ export default function GuestPage({
       const result = await response.json();
 
       if (!response.ok) {
-        throw new Error(result.message || "تعذر إرسال الطلب");
+        throw new Error(result.message || "Error");
       }
 
       setOrderConfirmation(result);
 
       const savedOrders = JSON.parse(
-        localStorage.getItem("granada_guest_orders") || "[]"
+        localStorage.getItem("aljabri_guest_orders") || "[]"
       );
-
+      /*لعزل طلبات كل غرفة في صفحة طلباتي نحفظ room_token مع كل طلب  */
       const newOrder = {
         order_number: result.order.order_number,
         tracking_token: result.tracking_token,
+        room_token: params.token,
         room_number: room?.room_number,
         created_at: result.order.created_at,
       };
 
       localStorage.setItem(
-        "granada_guest_orders",
+        "aljabri_guest_orders",
         JSON.stringify([newOrder, ...savedOrders])
       );
 
@@ -189,11 +189,10 @@ export default function GuestPage({
       setSubmitting(false);
     }
   }
-
-  if (loading) {
+    if (loading) {
     return (
       <main dir={isRtl ? "rtl" : "ltr"} style={{ paddingTop: 120, textAlign: "center" }}>
-        جارٍ التحقق من رمز الغرفة...
+        ...
       </main>
     );
   }
@@ -230,16 +229,16 @@ export default function GuestPage({
           }}
         >
           <span style={{ color: "#b88a43", fontSize: 13, letterSpacing: 1 }}>
-            GRANADA HOTEL • SMART GUEST SERVICE
+            {t("hotelSub")} • SMART GUEST SERVICE
           </span>
           <h1 style={{ color: "#172b35", margin: "10px 0 6px", fontSize: 28 }}>
-            مرحبًا بك في فندق غرناطة
+            {t("welcome")}
           </h1>
           <h2 style={{ color: "#b88a43", margin: "0 0 18px", fontSize: 22 }}>
-            الغرفة رقم {room?.room_number}
+            {t("roomLabel")} {room?.room_number}
           </h2>
           <p style={{ color: "#5c6b70", marginBottom: 20 }}>
-            نسعد بخدمتك، اختر الخدمة التي تحتاجها وسيتولى فريقنا تنفيذها فوراً.
+            {t("everythingDesc")}
           </p>
           <Link
             href="/my-orders"
@@ -254,7 +253,7 @@ export default function GuestPage({
               fontSize: 14,
             }}
           >
-            طلباتي
+            {t("myOrders")}
           </Link>
         </div>
 
@@ -263,81 +262,78 @@ export default function GuestPage({
           id="services"
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
+            gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
             gap: "20px",
             textAlign: isRtl ? "right" : "left",
           }}
-
         >
-          
           {services
-          .filter((service) => service.slug !== "wifi")
-          .map((service) => {
-            const serviceName = service.name?.[currentLang] || service.name?.ar || "";
-            const serviceDesc = service.description?.[currentLang] || service.description?.ar || "";
-            const isSelected = selectedService?.id === service.id;
+            .filter((service) => service.slug !== "wifi")
+            .map((service) => {
+              const serviceName = service.name?.[currentLang] || service.name?.ar || "";
+              const serviceDesc = service.description?.[currentLang] || service.description?.ar || "";
+              const isSelected = selectedService?.id === service.id;
 
-            return (
-              <div
-                key={service.id}
-                style={{
-                  padding: "22px",
-                  border: isSelected ? "2px solid #b88a43" : "1px solid #e4d7c0",
-                  borderRadius: "14px",
-                  background: "#fff",
-                  display: "flex",
-                  flexDirection: "column",
-                  justifyContent: "space-between",
-                  boxShadow: "0 2px 10px rgba(0,0,0,0.02)",
-                }}
-              >
-                <div>
-                  {service.image && (
-                    <img
-                      src={service.image}
-                      alt={serviceName}
-                      style={{
-                        width: "100%",
-                        height: "130px",
-                        objectFit: "cover",
-                        borderRadius: 8,
-                        marginBottom: 14,
-                      }}
-                    />
-                  )}
-
-                  <h3 style={{ color: "#172b35", marginBottom: 8, fontSize: 18 }}>
-                    {serviceName}
-                  </h3>
-                  <p style={{ color: "#68767a", fontSize: 14, lineHeight: 1.5, marginBottom: 18 }}>
-                    {serviceDesc}
-                  </p>
-                </div>
-
-                <button
-                  onClick={() => openService(service.slug)}
+              return (
+                <div
+                  key={service.id}
                   style={{
-                    width: "100%",
-                    padding: "10px 16px",
-                    background: isSelected ? "#172b35" : "#b88a43",
-                    color: "#fff",
-                    border: "none",
-                    borderRadius: 8,
-                    cursor: "pointer",
-                    fontWeight: "bold",
-                    fontSize: 14,
+                    padding: "22px",
+                    border: isSelected ? "2px solid #b88a43" : "1px solid #e4d7c0",
+                    borderRadius: "14px",
+                    background: "#fff",
+                    display: "flex",
+                    flexDirection: "column",
+                    justifyContent: "space-between",
+                    boxShadow: "0 2px 10px rgba(0,0,0,0.02)",
                   }}
                 >
-                  الدخول للخدمة
-                </button>
-              </div>
-            );
-          })}
-        </div>
+                  <div>
+                    {service.image && (
+                      <img
+                        src={service.image}
+                        alt={serviceName}
+                        style={{
+                          width: "100%",
+                          height: "130px",
+                          objectFit: "cover",
+                          borderRadius: 8,
+                          marginBottom: 14,
+                        }}
+                      />
+                    )}
 
-        {serviceLoading && (
+                    <h3 style={{ color: "#172b35", marginBottom: 8, fontSize: 18 }}>
+                      {serviceName}
+                    </h3>
+                    <p style={{ color: "#68767a", fontSize: 14, lineHeight: 1.5, marginBottom: 18 }}>
+                      {serviceDesc}
+                    </p>
+                  </div>
+
+                  <button
+                    onClick={() => openService(service.slug)}
+                    style={{
+                      width: "100%",
+                      padding: "10px 16px",
+                      background: isSelected ? "#172b35" : "#b88a43",
+                      color: "#fff",
+                      border: "none",
+                      borderRadius: 8,
+                      cursor: "pointer",
+                      fontWeight: "bold",
+                      fontSize: 14,
+                    }}
+                  >
+                    {t("details")}
+                  </button>
+                </div>
+              );
+            })}
+        </div>
+                {serviceLoading && (
           <p style={{ marginTop: 30, color: "#172b35", fontWeight: "bold" }}>
-            جارٍ تحميل الخدمة...
+            ...
           </p>
         )}
 
@@ -380,7 +376,7 @@ export default function GuestPage({
                   fontWeight: "bold",
                 }}
               >
-                إغلاق الخدمة ✕
+                {t("closeService")} ✕
               </button>
             </div>
 
@@ -395,10 +391,10 @@ export default function GuestPage({
                 }}
               >
                 <h3 style={{ color: "#172b35", margin: "0 0 6px" }}>
-                  📞 تواصل مع الاستقبال والأقسام (اتصال مباشر)
+                  📞 {t("directCallTitle")}
                 </h3>
                 <p style={{ color: "#68767a", fontSize: 13, margin: "0 0 16px" }}>
-                  اضغط على القسم المطلوب للاتصال الهاتفي الفوري دون الحاجة لإرسال طلب.
+                  {t("directCallDesc")}
                 </p>
 
                 <div
@@ -425,8 +421,12 @@ export default function GuestPage({
                       }}
                     >
                       <div>
-                        <strong style={{ display: "block", fontSize: 14 }}>{dept.name}</strong>
-                        <small style={{ color: "#8a9392" }}>تحويلة: {dept.ext}</small>
+                        <strong style={{ display: "block", fontSize: 14 }}>
+                          {t(dept.nameKey as keyof typeof translations.ar)}
+                        </strong>
+                        <small style={{ color: "#8a9392" }}>
+                          {t("extLabel")}: {dept.ext}
+                        </small>
                       </div>
                       <span
                         style={{
@@ -438,14 +438,13 @@ export default function GuestPage({
                           fontWeight: "bold",
                         }}
                       >
-                        اتصال ☎
+                        {t("callNow")} ☎
                       </span>
                     </a>
                   ))}
                 </div>
               </div>
             )}
-
 
             {selectedService.categories?.map((category: any) => (
               <div key={category.id} style={{ marginTop: 25 }}>
@@ -463,9 +462,10 @@ export default function GuestPage({
                   {category.products?.map((product: any) => {
                     const translation =
                       product.translations?.find((item: any) => item.locale === currentLang) ||
+                      product.translations?.find((item: any) => item.locale === "en") ||
                       product.translations?.find((item: any) => item.locale === "ar");
 
-                    const productName = translation?.name || "منتج";
+                    const productName = translation?.name || "Item";
 
                     return (
                       <div
@@ -509,7 +509,7 @@ export default function GuestPage({
                         <div>
                           <strong style={{ color: "#b88a43", fontSize: 15 }}>
                             {Number(product.price) === 0
-                              ? "مجاناً"
+                              ? t("freeBadge")
                               : `${product.price} ${product.currency || "SAR"}`}
                           </strong>
 
@@ -529,7 +529,7 @@ export default function GuestPage({
                               fontSize: 14,
                             }}
                           >
-                            إضافة إلى السلة +
+                            {t("addToCart")} +
                           </button>
                         </div>
                       </div>
@@ -540,8 +540,7 @@ export default function GuestPage({
             ))}
           </div>
         )}
-
-        {/* سلة الطلبات */}
+                {/* سلة الطلبات */}
         <div
           style={{
             marginTop: 40,
@@ -553,12 +552,10 @@ export default function GuestPage({
             boxShadow: "0 4px 20px rgba(0,0,0,0.03)",
           }}
         >
-          <h2 style={{ color: "#172b35", marginBottom: 15 }}>سلة طلباتك 🛒</h2>
+          <h2 style={{ color: "#172b35", marginBottom: 15 }}>{t("cartTitle")} 🛒</h2>
 
           {Object.values(cart).length === 0 ? (
-            <p style={{ color: "#68767a" }}>
-              السلة فارغة حالياً، أضف ما تحتاجه من الخدمات أعلاه.
-            </p>
+            <p style={{ color: "#68767a" }}>—</p>
           ) : (
             <>
               {Object.values(cart).map((item: any) => (
@@ -612,7 +609,7 @@ export default function GuestPage({
                   </div>
 
                   <strong style={{ color: "#b88a43" }}>
-                    {(Number(item.product.price) * item.quantity).toFixed(2)} ر.س
+                    {(Number(item.product.price) * item.quantity).toFixed(2)} SAR
                   </strong>
                 </div>
               ))}
@@ -624,20 +621,19 @@ export default function GuestPage({
                 );
                 return totalAmount > 0 ? (
                   <h3 style={{ marginTop: 18, color: "#172b35" }}>
-                    الإجمالي: {totalAmount.toFixed(2)} ر.س
+                    {t("total")}: {totalAmount.toFixed(2)} SAR
                   </h3>
                 ) : (
                   <p style={{ marginTop: 14, color: "#16a34a", fontWeight: "bold" }}>
-                    ✓ خدمات الغرف مشمولة مجاناً ضمن إقامتك
+                    ✓ {t("freeService")}
                   </p>
                 );
               })()}
 
-
               <textarea
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="ملاحظات إضافية (اختياري)"
+                placeholder={t("notes")}
                 style={{
                   width: "100%",
                   padding: 12,
@@ -663,7 +659,7 @@ export default function GuestPage({
                   fontSize: 15,
                 }}
               >
-                {submitting ? "جارٍ إرسال الطلب..." : "تأكيد وإرسال الطلب"}
+                {submitting ? t("sending") : t("send")}
               </button>
             </>
           )}
@@ -680,15 +676,33 @@ export default function GuestPage({
               textAlign: "center",
             }}
           >
-            <h2 style={{ color: "#1b5e20" }}>تم إرسال طلبك بنجاح ✓</h2>
-            <p>رقم طلبك:</p>
-            <h3 style={{ margin: "8px 0", color: "#172b35" }}>
+            <h2 style={{ color: "#1b5e20" }}>✓</h2>
+            <p>{t("orderNumberLabel")}:</p>
+            <h3 style={{ margin: "8px 0", color: "#172b35" }} dir="ltr">
               {orderConfirmation.order?.order_number}
             </h3>
-            <p>سيتم متابعة طلبك من موظفي الفندق.</p>
+            <Link
+              href="/my-orders"
+              style={{
+                display: "inline-block",
+                marginTop: 12,
+                padding: "9px 22px",
+                background: "#172b35",
+                color: "#fff",
+                borderRadius: 8,
+                textDecoration: "none",
+                fontSize: 14,
+              }}
+            >
+              {t("myOrders")}
+            </Link>
           </div>
         )}
       </main>
     </div>
   );
 }
+
+
+
+

@@ -8,54 +8,52 @@ import Image from "next/image";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
 
-
-
 const services = [
   {
     number: "01",
     title: "rooms",
+    descKey: "roomsDesc",
     slug: "room-service",
-    description: "كل ما تحتاجه لراحة وإقامة أكثر رفاهية.",
     image: "/images/rooms.jpg",
     link: "/rooms",
   },
   {
     number: "02",
     title: "laundry",
+    descKey: "laundryDesc",
     slug: "laundry",
-    description: "خدمات غسيل وكي الملابس بعناية واحترافية.",
     image: "/images/laundry.jpg",
     link: "/laundry",
   },
   {
     number: "03",
     title: "cafe",
+    descKey: "cafeDesc",
     slug: "cafe",
-    description: "استمتع بمشروباتك وأطباقك المفضلة.",
     image: "/images/cafe.jpg",
     link: "/cafe",
   },
   {
     number: "04",
     title: "hotel",
+    descKey: "hotelDesc",
     slug: "hotel-services",
-    description: "اكتشف المزيد من الخدمات والمرافق.",
     image: "/images/hotel.jpg",
     link: "/hotel",
   },
   {
     number: "05",
     title: "wifi",
+    descKey: "wifiDesc",
     slug: "wifi",
-    description: "ابقَ على اتصال بالإنترنت طوال فترة إقامتك.",
     image: "/images/wifi.jpg",
     link: "/wifi",
   },
   {
     number: "06",
     title: "reviews",
+    descKey: "reviewsDesc",
     slug: "reviews",
-    description: "رأيك يهمنا ويساعدنا على تقديم الأفضل.",
     image: "/images/reviews.jpg",
     link: "/reviews",
   },
@@ -67,37 +65,36 @@ const roomCardTexts: Record<string, {
   scanSub: string; scanTitle: string; scanDesc: string;
 }> = {
   ar: {
-    checkingSub: "فندق غرناطة", checkingTitle: "جارٍ التحقق...", checkingDesc: "يرجى الانتظار لحظة",
+    checkingSub: "فندق الجابري", checkingTitle: "جارٍ التحقق...", checkingDesc: "يرجى الانتظار لحظة",
     roomSub: "أهلاً بك في غرفتك", roomPrefix: "الغرفة", roomDesc: "نتمنى لك إقامة سعيدة ومريحة",
     scanSub: "خدمة النزلاء الذكية", scanTitle: "امسح رمز QR", scanDesc: "يرجى مسح الرمز الموجود في غرفتك لتفعيل الطلبات",
   },
   en: {
-    checkingSub: "Granada Hotel", checkingTitle: "Verifying...", checkingDesc: "Please wait a moment",
+    checkingSub: "Al-Jabri Hotel", checkingTitle: "Verifying...", checkingDesc: "Please wait a moment",
     roomSub: "Welcome to your room", roomPrefix: "Room", roomDesc: "We wish you a pleasant and comfortable stay",
     scanSub: "Smart Guest Service", scanTitle: "Scan QR Code", scanDesc: "Please scan the QR code inside your room to start ordering",
   },
   fr: {
-    checkingSub: "Hôtel Grenade", checkingTitle: "Vérification...", checkingDesc: "Veuillez patienter un instant",
+    checkingSub: "Hôtel Al-Jabri", checkingTitle: "Vérification...", checkingDesc: "Veuillez patienter un instant",
     roomSub: "Bienvenue dans votre chambre", roomPrefix: "Chambre", roomDesc: "Nous vous souhaitons un agréable séjour",
     scanSub: "Service Client Intelligent", scanTitle: "Scannez le code QR", scanDesc: "Veuillez scanner le code QR dans votre chambre pour commander",
   },
   id: {
-    checkingSub: "Hotel Granada", checkingTitle: "Memverifikasi...", checkingDesc: "Mohon tunggu sebentar",
+    checkingSub: "Hotel Al-Jabri", checkingTitle: "Memverifikasi...", checkingDesc: "Mohon tunggu sebentar",
     roomSub: "Selamat datang di kamar Anda", roomPrefix: "Kamar", roomDesc: "Semoga Anda menikmati masa menginap yang nyaman",
     scanSub: "Layanan Tamu Pintar", scanTitle: "Pindai Kode QR", scanDesc: "Silakan pindai kode QR di dalam kamar Anda untuk memesan",
   },
   tr: {
-    checkingSub: "Granada Otel", checkingTitle: "Doğrulanıyor...", checkingDesc: "Lütfen bir saniye bekleyin",
+    checkingSub: "Al-Jabri Oteli", checkingTitle: "Doğrulanıyor...", checkingDesc: "Lütfen bir saniye bekleyin",
     roomSub: "Odanıza hoş geldiniz", roomPrefix: "Oda", roomDesc: "Keyifli ve konforlu bir konaklama dileriz",
     scanSub: "Akıllı Misafir Hizmeti", scanTitle: "QR Kodu Tarayın", scanDesc: "Sipariş vermek için lütfen odanızdaki QR kodu tarayın",
   },
   uz: {
-    checkingSub: "Granada Mehmonxonasi", checkingTitle: "Tekshirilmoqda...", checkingDesc: "Iltimos, biroz kuting",
+    checkingSub: "Al-Jabri Mehmonxonasi", checkingTitle: "Tekshirilmoqda...", checkingDesc: "Iltimos, biroz kuting",
     roomSub: "Xonangizga xush kelibsiz", roomPrefix: "Xona", roomDesc: "Sizga maroqli va qulay dam olish tilaymiz",
     scanSub: "Aqlli Mehmon Xizmati", scanTitle: "QR kodni skanerlang", scanDesc: "Buyurtma berish uchun xonangizdagi QR kodni skanerlang",
   },
 };
-
 
 export default function Home() {
   const { t, language } = useLanguage();
@@ -107,9 +104,9 @@ export default function Home() {
   const [checkingRoom, setCheckingRoom] = useState(true);
   const [showPhones, setShowPhones] = useState(false);
 
-
   useEffect(() => {
-    const savedToken = localStorage.getItem("granada_guest_token");
+    const savedToken = localStorage.getItem("aljabri_guest_token");
+
     if (!savedToken) {
       setCheckingRoom(false);
       return;
@@ -124,12 +121,20 @@ export default function Home() {
           setGuestToken(savedToken);
           setRoomNumber(data.room.room_number);
         } else {
-          localStorage.removeItem("granada_guest_token");
+          localStorage.removeItem("aljabri_guest_token");
         }
       })
       .catch(() => { })
       .finally(() => setCheckingRoom(false));
   }, []);
+
+  const departments = [
+    { nameKey: "deptReception", ext: "0", phone: "+966120000001" },
+    { nameKey: "deptRoomService", ext: "101", phone: "+966120000002" },
+    { nameKey: "deptCafe", ext: "102", phone: "+966120000003" },
+    { nameKey: "deptLaundry", ext: "103", phone: "+966120000004" },
+    { nameKey: "deptMaintenance", ext: "104", phone: "+966120000005" },
+  ];
 
   return (
     <main className="website">
@@ -146,9 +151,7 @@ export default function Home() {
             <span>{t("fromHere")}</span>
           </h1>
 
-          <p>
-            نسعد باستضافتك، ونسعى لتقديم تجربة إقامة استثنائية تجمع بين الراحة والرفاهية.
-          </p>
+          <p>{t("heroDesc")}.</p>
 
           <a href="#services" className="hero-btn">
             {t("discover")}
@@ -166,7 +169,9 @@ export default function Home() {
           ) : roomNumber ? (
             <>
               <span>{cardText.roomSub}</span>
-              <h3>{cardText.roomPrefix} {roomNumber}</h3>
+              <h3>
+                {cardText.roomPrefix} {roomNumber}
+              </h3>
               <p>{cardText.roomDesc}</p>
             </>
           ) : (
@@ -178,7 +183,6 @@ export default function Home() {
           )}
         </div>
 
-
         <div className="hero-bottom">
           <span>HOSPITALITY • COMFORT • LUXURY</span>
           <span>01 / 04</span>
@@ -189,15 +193,9 @@ export default function Home() {
       <section className="introduction">
         <span className="section-label">YOUR COMFORT IS OUR PRIORITY</span>
 
-        <h2>
-          كل ما تحتاجه،
-          <span> بين يديك.</span>
-        </h2>
+        <h2>{t("everythingTitle")}</h2>
 
-        <p>
-          صممنا هذه المساحة لتسهيل تجربتك معنا. استعرض الخدمات، واختر ما يناسبك،
-          وسيتولى فريقنا الاهتمام بطلبك.
-        </p>
+        <p>{t("everythingDesc")}</p>
       </section>
 
       {/* Services */}
@@ -205,10 +203,8 @@ export default function Home() {
         <div className="section-heading">
           <div>
             <span className="section-label">OUR SERVICES</span>
-            <h2>خدماتنا من أجلك</h2>
+            <h2>{t("servicesHeading")}</h2>
           </div>
-
-          <p>مجموعة من الخدمات المصممة لتجعل إقامتك أكثر راحة.</p>
         </div>
 
         <div className="services-grid">
@@ -223,7 +219,7 @@ export default function Home() {
                 <div className="service-image">
                   <Image
                     src={service.image}
-                    alt={service.title}
+                    alt={t(service.title as keyof typeof translations.ar)}
                     width={500}
                     height={300}
                   />
@@ -235,7 +231,7 @@ export default function Home() {
 
                 <div className="service-info">
                   <h3>{t(service.title as keyof typeof translations.ar)}</h3>
-                  <p>{service.description}</p>
+                  <p>{t(service.descKey as keyof typeof translations.ar)}.</p>
 
                   <span className="service-link">
                     {t("details")}
@@ -249,13 +245,23 @@ export default function Home() {
       </section>
 
       {/* Contact */}
-           {/* Contact */}
-      <section className="contact-section" style={{ flexDirection: "column", alignItems: "stretch", gap: 20 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 15 }}>
+      <section
+        className="contact-section"
+        style={{ flexDirection: "column", alignItems: "stretch", gap: 20 }}
+      >
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 15,
+          }}
+        >
           <div>
             <span className="section-label">WE ARE HERE FOR YOU</span>
-            <h2>هل تحتاج إلى مساعدة؟</h2>
-            <p>فريق الاستقبال والأقسام جاهز لمساعدتك على مدار الساعة.</p>
+            <h2>{t("needHelpTitle")}</h2>
+            <p>{t("needHelpDesc")}.</p>
           </div>
 
           <button
@@ -278,13 +284,7 @@ export default function Home() {
               borderTop: "1px solid rgba(255,255,255,0.15)",
             }}
           >
-            {[
-              { name: "الاستقبال الرئيسي", ext: "0", phone: "+966120000001" },
-              { name: "خدمة الغرف", ext: "101", phone: "+966120000002" },
-              { name: "الكافيه والمطعم", ext: "102", phone: "+966120000003" },
-              { name: "خدمة المغسلة", ext: "103", phone: "+966120000004" },
-              { name: "الصيانة والأمن", ext: "104", phone: "+966120000005" },
-            ].map((dept) => (
+            {departments.map((dept) => (
               <a
                 key={dept.ext}
                 href={`tel:${dept.phone}`}
@@ -297,20 +297,25 @@ export default function Home() {
                   borderRadius: 10,
                   border: "1px solid rgba(197, 164, 109, 0.4)",
                   color: "#fff",
+
                   textDecoration: "none",
                 }}
               >
                 <div>
-                  <strong style={{ display: "block", fontSize: 14 }}>{dept.name}</strong>
-                  <small style={{ color: "#c5a46d" }}>تحويلة {dept.ext}</small>
+                  <strong style={{ display: "block", fontSize: 14 }}></strong>
+                  {t(dept.nameKey as keyof typeof translations.ar)}
+
+                  <small style={{ color: "#c5a46d" }}></small>
+                  {t("extLabel")} {dept.ext}
+
                 </div>
+
                 <span style={{ fontSize: 18 }}>📞</span>
               </a>
             ))}
           </div>
         )}
       </section>
-
     </main>
   );
 }

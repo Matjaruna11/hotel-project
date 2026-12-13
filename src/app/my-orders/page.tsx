@@ -2,20 +2,30 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useLanguage } from "../../components/LanguageProvider";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
 
 export default function MyOrdersPage() {
+  const { t, language } = useLanguage();
+  const isRtl = (language || "ar") === "ar";
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [guestUrl, setGuestUrl] = useState("/");
+  
 
-  async function loadOrders() {
+   async function loadOrders() {
     setLoading(true);
-    const savedOrders = JSON.parse(
-      localStorage.getItem("granada_guest_orders") || "[]"
+    const currentToken = localStorage.getItem("aljabri_guest_token");
+    const allSavedOrders = JSON.parse(
+      localStorage.getItem("aljabri_guest_orders") || "[]"
     );
+    const savedOrders = currentToken
+      ? allSavedOrders.filter((o: any) => o.room_token === currentToken)
+      : [];
 
+
+    {/*الجزء الاول من الكود للاستيراد، الحالات، ودالة جلب الطلبات */}
     const results = await Promise.all(
       savedOrders.map(async (saved: any) => {
         try {
@@ -47,7 +57,7 @@ export default function MyOrdersPage() {
   }
 
   useEffect(() => {
-    const token = localStorage.getItem("granada_guest_token");
+    const token = localStorage.getItem("aljabri_guest_token");
     if (token) {
       setGuestUrl(`/guest/${token}`);
     }
@@ -55,15 +65,14 @@ export default function MyOrdersPage() {
   }, []);
 
   const statusConfig: Record<string, { label: string; bg: string; color: string }> = {
-    new: { label: "جديد", bg: "#fef3c7", color: "#b45309" },
-    processing: { label: "قيد التنفيذ", bg: "#dbeafe", color: "#1d4ed8" },
-    completed: { label: "مكتمل", bg: "#dcfce7", color: "#15803d" },
-    cancelled: { label: "ملغي", bg: "#fee2e2", color: "#b91c1c" },
+    new: { label: t("statusNew"), bg: "#fef3c7", color: "#b45309" },
+    processing: { label: t("statusProcessing"), bg: "#dbeafe", color: "#1d4ed8" },
+    completed: { label: t("statusCompleted"), bg: "#dcfce7", color: "#15803d" },
+    cancelled: { label: t("statusCancelled"), bg: "#fee2e2", color: "#b91c1c" },
   };
-
   return (
     <div
-      dir="rtl"
+      dir={isRtl ? "rtl" : "ltr"}
       style={{
         minHeight: "100vh",
         paddingTop: 115,
@@ -75,7 +84,7 @@ export default function MyOrdersPage() {
       }}
     >
       <main style={{ maxWidth: 880, margin: "0 auto" }}>
-        {/* رأس الصفحة */}
+        {/*  رأس الصفحة وحالة عدم وجود طلبات وبداية بطاقات الفواتير*/}
         <div
           style={{
             display: "flex",
@@ -92,10 +101,10 @@ export default function MyOrdersPage() {
         >
           <div>
             <h1 style={{ color: "#172b35", margin: "0 0 6px", fontSize: 24 }}>
-              طلباتي
+              {t("myOrders")}
             </h1>
             <p style={{ margin: 0, color: "#68767a", fontSize: 14 }}>
-              تابع طلباتك وحالة تنفيذها مباشرة من فريق فندق غرناطة.
+              {t("myOrdersDesc")}
             </p>
           </div>
 
@@ -112,13 +121,13 @@ export default function MyOrdersPage() {
               fontSize: 14,
             }}
           >
-            تحديث الحالة ↻
+            {t("refreshStatus")} ↻
           </button>
         </div>
 
         {loading && (
           <p style={{ textAlign: "center", padding: 30, color: "#172b35" }}>
-            جارٍ تحميل طلباتك...
+            ...
           </p>
         )}
 
@@ -133,10 +142,10 @@ export default function MyOrdersPage() {
             }}
           >
             <h3 style={{ color: "#172b35", marginBottom: 8 }}>
-              لا توجد طلبات حتى الآن
+              {t("noOrdersTitle")}
             </h3>
             <p style={{ color: "#68767a", marginBottom: 22 }}>
-              يمكنك تصفح خدمات الفندق وإرسال طلبك في أي وقت.
+              {t("noOrdersDesc")}
             </p>
 
             <Link
@@ -151,12 +160,11 @@ export default function MyOrdersPage() {
                 fontWeight: "bold",
               }}
             >
-              العودة للخدمات
+              {t("backToRoomServices")}
             </Link>
           </div>
         )}
-
-        {/* بطاقات الطلبات */}
+                {/* بطاقات الطلبات */}
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
           {orders.map((order: any) => {
             const st = statusConfig[order.status] || {
@@ -192,7 +200,7 @@ export default function MyOrdersPage() {
                 >
                   <div>
                     <span style={{ fontSize: 12, color: "#8a9392" }}>
-                      رقم الطلب
+                      {t("orderNumberLabel")}
                     </span>
                     <h3
                       dir="ltr"
@@ -232,13 +240,15 @@ export default function MyOrdersPage() {
                   }}
                 >
                   <span>
-                    <strong style={{ color: "#172b35" }}>الغرفة:</strong>{" "}
+                    <strong style={{ color: "#172b35" }}>{t("roomLabel")}:</strong>{" "}
                     {order.room_number || order.room?.room_number}
                   </span>
                   <span>
-                    <strong style={{ color: "#172b35" }}>التوقيت:</strong>{" "}
+                    <strong style={{ color: "#172b35" }}>{t("timeLabel")}:</strong>{" "}
                     {order.created_at
-                      ? new Date(order.created_at).toLocaleString("ar-SA")
+                      ? new Date(order.created_at).toLocaleString(
+                          isRtl ? "ar-SA" : "en-US"
+                        )
                       : "—"}
                   </span>
                 </div>
@@ -263,10 +273,18 @@ export default function MyOrdersPage() {
                         color: "#172b35",
                       }}
                     >
-                         <span>{item.product_name}</span>
+                      <span>{item.product_name}</span>
                       <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
-                        <span style={{ fontSize: 13, color: Number(item.unit_price) === 0 ? "#16a34a" : "#68767a" }}>
-                          {Number(item.unit_price) === 0 ? "مجاناً" : `${item.unit_price} ر.س`}
+                        <span
+                          style={{
+                            fontSize: 13,
+                            color:
+                              Number(item.unit_price) === 0 ? "#16a34a" : "#68767a",
+                          }}
+                        >
+                          {Number(item.unit_price) === 0
+                            ? t("freeBadge")
+                            : `${item.unit_price} SAR`}
                         </span>
                         <strong style={{ color: "#b88a43" }}>
                           × {item.quantity}
@@ -277,16 +295,16 @@ export default function MyOrdersPage() {
                 </div>
 
                 {/* الإجمالي أو مجانية الخدمة */}
-                <div style={{ textAlign: "left", fontSize: 15 }}>
+                <div style={{ textAlign: isRtl ? "left" : "right", fontSize: 15 }}>
                   {isFree ? (
                     <span style={{ color: "#16a34a", fontWeight: "bold" }}>
-                      ✓ خدمة غرفة مجانية
+                      {t("freeRoomServiceBadge")}
                     </span>
                   ) : (
                     <strong style={{ color: "#172b35" }}>
-                      الإجمالي:{" "}
+                      {t("total")}:{" "}
                       <span style={{ color: "#b88a43" }}>
-                        {order.total_amount} ر.س
+                        {order.total_amount} SAR
                       </span>
                     </strong>
                   )}
@@ -312,7 +330,8 @@ export default function MyOrdersPage() {
                 fontSize: 14,
               }}
             >
-              ← العودة إلى خدمات الغرفة
+              {isRtl ? "← " : "→ "}
+              {t("backToRoomServices")}
             </Link>
           </div>
         )}
@@ -320,3 +339,4 @@ export default function MyOrdersPage() {
     </div>
   );
 }
+

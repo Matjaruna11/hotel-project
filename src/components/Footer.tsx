@@ -1,23 +1,29 @@
+"use client";
+
 import Image from "next/image";
+import Link from "next/link";
+import { useLanguage } from "./LanguageProvider";
 
 export default function Footer() {
+  const { t } = useLanguage();
+
   return (
     <footer className="footer" id="contact">
       <div className="footer-logo">
         <Image
           src="/images/logo.png"
-          alt="شعار فندق غرناطة"
+          alt={t("hotelName")}
           width={50}
           height={50}
           className="logo-image"
         />
         <div>
-          <h3>فندق غرناطة</h3>
-          <span>Granada HOTEL</span>
+          <h3>{t("hotelName")}</h3>
+          <span>{t("hotelSub")}</span>
         </div>
       </div>
 
-      <p>نسعد بخدمتكم ونتمنى لكم إقامة سعيدة.</p>
+      <p>{t("footerTagline")}.</p>
 
       <div
         style={{
@@ -30,7 +36,7 @@ export default function Footer() {
         }}
       >
         <a
-          href="https://share.google/vSTPGXgugxhD3Q8sr"
+          href="https://maps.app.goo.gl/mNPYbSUGZ6uoNng47"
           target="_blank"
           rel="noopener noreferrer"
           style={{
@@ -58,10 +64,10 @@ export default function Footer() {
             <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
             <circle cx="12" cy="10" r="3" />
           </svg>
-          <span>موقع الفندق</span>
+          <span>{t("hotelLocation")}</span>
         </a>
 
-        <a
+        <Link
           href="/admin"
           style={{
             color: "#cfd6d5",
@@ -72,12 +78,12 @@ export default function Footer() {
             textDecoration: "none",
           }}
         >
-          بوابة الإدارة
-        </a>
+          {t("adminPortal")}
+        </Link>
       </div>
 
       <span className="copyright" dir="ltr">
-        © 2026 Granada HOTEL. ALL RIGHTS RESERVED.
+        {t("rightsReserved")}
       </span>
     </footer>
   );

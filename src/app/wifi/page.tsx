@@ -2,27 +2,53 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import QRCode from "qrcode";
 import { useLanguage } from "../../components/LanguageProvider";
 
+const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
+
 export default function WifiPage() {
-  const { language } = useLanguage();
+  const { t, language } = useLanguage();
   const isRtl = (language || "ar") === "ar";
   const [copied, setCopied] = useState(false);
   const [isGuest, setIsGuest] = useState(false);
   const [backUrl, setBackUrl] = useState("/");
   const [checking, setChecking] = useState(true);
-
-  const networkName = "Granada_Hotel_Guest";
-  const wifiPassword = "Granada2026";
+  const [networkName, setNetworkName] = useState("AlJabri_Hotel_Guest");
+  const [wifiPassword, setWifiPassword] = useState("AlJabri2026");
+  const [qrSrc, setQrSrc] = useState("");
 
   useEffect(() => {
-    const token = localStorage.getItem("granada_guest_token");
+    const token = localStorage.getItem("aljabri_guest_token");
     if (token) {
       setIsGuest(true);
       setBackUrl(`/guest/${token}`);
     }
-    setChecking(false);
+
+    fetch(`${API}/wifi-settings`)
+      .then((r) => r.json())
+      .then((res) => {
+        const ssid = res?.ssid || "AlJabri_Hotel_Guest";
+        const pass = res?.password || "AlJabri2026";
+        setNetworkName(ssid);
+        setWifiPassword(pass);
+        return QRCode.toDataURL(`WIFI:T:WPA;S:${ssid};P:${pass};;`, {
+          width: 180,
+          margin: 1,
+        });
+      })
+      .then((url) => {
+        if (url) setQrSrc(url);
+      })
+      .catch(() => {
+        QRCode.toDataURL(`WIFI:T:WPA;S:AlJabri_Hotel_Guest;P:AlJabri2026;;`, {
+          width: 180,
+          margin: 1,
+        }).then((url) => setQrSrc(url));
+      })
+      .finally(() => setChecking(false));
   }, []);
+
 
   function copyPassword() {
     navigator.clipboard.writeText(wifiPassword);
@@ -34,8 +60,8 @@ export default function WifiPage() {
     <main className="service-page" dir={isRtl ? "rtl" : "ltr"}>
       <div className="service-page-header">
         <span className="section-label">FREE HIGH-SPEED WI-FI</span>
-        <h1>خدمة الإنترنت اللاسلكي (Wi-Fi)</h1>
-        <p>ابقَ على اتصال دائم مجاناً طوال فترة إقامتك في فندق غرناطة.</p>
+        <h1>{t("wifiPageTitle")}</h1>
+        <p>{t("wifiPageDesc")}.</p>
       </div>
 
       {!checking && !isGuest ? (
@@ -53,10 +79,10 @@ export default function WifiPage() {
         >
           <div style={{ fontSize: 40, marginBottom: 12 }}>🔒</div>
           <h3 style={{ color: "#172b35", marginBottom: 10 }}>
-            هذه الخدمة مخصصة لنزلاء الفندق فقط
+            {t("wifiGuestOnlyTitle")}
           </h3>
           <p style={{ color: "#5c6b70", fontSize: 14, lineHeight: 1.7, marginBottom: 22 }}>
-            لعرض اسم الشبكة وكلمة المرور ورمز الاتصال السريع، يرجى مسح رمز <strong>QR</strong> الخاص بغرفتك أولاً أو التواصل مع الاستقبال.
+            {t("wifiGuestOnlyDesc")}
           </p>
 
           <Link
@@ -72,7 +98,8 @@ export default function WifiPage() {
               fontSize: 14,
             }}
           >
-            ← العودة للرئيسية
+            {isRtl ? "← " : "→ "}
+            {t("backToHome")}
           </Link>
         </div>
       ) : (
@@ -94,7 +121,7 @@ export default function WifiPage() {
                 width: 180,
                 height: 180,
                 margin: "0 auto 20px",
-                padding: 12,
+                padding: 10,
                 background: "#f8f6f1",
                 borderRadius: 12,
                 border: "1px dashed #c5a46d",
@@ -104,28 +131,36 @@ export default function WifiPage() {
               }}
             >
               <img
-                src="/images/wifi-qr.png"
+                src={qrSrc ||"/images/QRwifi.jpg"}
                 alt="Wi-Fi QR Code"
                 style={{ width: "100%", height: "100%", objectFit: "contain" }}
-                onError={(e) => {
-                  (e.currentTarget as HTMLImageElement).src =
-                    "https://qrserver.com;;";
-                }}
               />
             </div>
 
             <p style={{ fontSize: 13, color: "#68767a", marginBottom: 20 }}>
-              امسح الرمز بكاميرا الجوال للاتصال التلقائي أو استخدم البيانات التالية:
+              {t("wifiScanHint")}
             </p>
 
-            <div style={{ textAlign: "right", background: "#f7f5f0", padding: 16, borderRadius: 10, marginBottom: 18 }}>
+            <div
+              style={{
+                textAlign: isRtl ? "right" : "left",
+                background: "#f7f5f0",
+                padding: 16,
+                borderRadius: 10,
+                marginBottom: 18,
+              }}
+            >
               <p style={{ margin: "0 0 10px", color: "#172b35" }}>
-                <strong>اسم الشبكة (SSID):</strong>{" "}
-                <span dir="ltr" style={{ color: "#b88a43", fontWeight: "bold" }}>{networkName}</span>
+                <strong>{t("wifiSsidLabel")}</strong>{" "}
+                <span dir="ltr" style={{ color: "#b88a43", fontWeight: "bold" }}>
+                  {networkName}
+                </span>
               </p>
               <p style={{ margin: 0, color: "#172b35" }}>
-                <strong>كلمة المرور:</strong>{" "}
-                <span dir="ltr" style={{ color: "#b88a43", fontWeight: "bold" }}>{wifiPassword}</span>
+                <strong>{t("wifiPassLabel")}</strong>{" "}
+                <span dir="ltr" style={{ color: "#b88a43", fontWeight: "bold" }}>
+                  {wifiPassword}
+                </span>
               </p>
             </div>
 
@@ -134,14 +169,25 @@ export default function WifiPage() {
               className="service-submit"
               style={{ width: "100%", cursor: "pointer" }}
             >
-              {copied ? "✓ تم نسخ كلمة المرور" : "نسخ كلمة المرور"}
+              {copied ? t("wifiCopiedBtn") : t("wifiCopyBtn")}
             </button>
 
-            <div style={{ marginTop: 22, textAlign: "right", fontSize: 13, color: "#5c6b70", borderTop: "1px solid #eee", paddingTop: 15 }}>
-              <strong style={{ color: "#172b35", display: "block", marginBottom: 6 }}>إرشادات الاتصال:</strong>
-              <p style={{ margin: "4px 0" }}>1. افتح إعدادات Wi-Fi في جهازك واختر شبكة {networkName}.</p>
-              <p style={{ margin: "4px 0" }}>2. أدخل كلمة المرور أعلاه واضغط اتصال.</p>
-              <p style={{ margin: "4px 0" }}>3. في حال واجهت أي صعوبة، تواصل مع الاستقبال على تحويلة (0).</p>
+            <div
+              style={{
+                marginTop: 22,
+                textAlign: isRtl ? "right" : "left",
+                fontSize: 13,
+                color: "#5c6b70",
+                borderTop: "1px solid #eee",
+                paddingTop: 15,
+              }}
+            >
+              <strong style={{ color: "#172b35", display: "block", marginBottom: 6 }}>
+                {t("wifiGuideTitle")}
+              </strong>
+              <p style={{ margin: "4px 0" }}>{t("wifiGuide1")}</p>
+              <p style={{ margin: "4px 0" }}>{t("wifiGuide2")}</p>
+              <p style={{ margin: "4px 0" }}>{t("wifiGuide3")}</p>
             </div>
 
             <div style={{ marginTop: 22 }}>
@@ -159,7 +205,8 @@ export default function WifiPage() {
                   fontSize: 14,
                 }}
               >
-                ← العودة
+                {isRtl ? "← " : "→ "}
+                {t("back")}
               </Link>
             </div>
           </div>

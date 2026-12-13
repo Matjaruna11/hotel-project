@@ -7,52 +7,33 @@ import Image from "next/image";
 import Link from "next/link";
 
 export default function Header() {
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
   const [menuOpen, setMenuOpen] = useState(false);
   const [homeUrl, setHomeUrl] = useState("/");
   const [servicesUrl, setServicesUrl] = useState("/#services");
 
   useEffect(() => {
-    const guestToken = localStorage.getItem("granada_guest_token");
+    const guestToken = localStorage.getItem("aljabri_guest_token");
+
     if (guestToken) {
       setHomeUrl("/");
       setServicesUrl(`/guest/${guestToken}`);
     }
   }, []);
-
-    useEffect(() => {
-    const guestToken = localStorage.getItem("granada_guest_token");
-    if (guestToken) {
-      // زر الرئيسية يعيد للواجهة الرئيسية للفندق (التي تعرض رقم الغرفة الحقيقي)
-      setHomeUrl("/");
-      // زر خدماتنا ينقل مباشرة لصفحة طلبات النزيل
-      setServicesUrl(`/guest/${guestToken}`);
-    }
-  }, []);
-
-
-  const myOrdersLabel: Record<string, string> = {
-    ar: "طلباتي",
-    en: "My Orders",
-    fr: "Mes commandes",
-    id: "Pesanan Saya",
-    tr: "Siparişlerim",
-    uz: "Buyurtmalarim",
-  };
 
   return (
     <header className="header">
       <Link href={homeUrl} className="logo" onClick={() => setMenuOpen(false)}>
         <Image
           src="/images/logo.png"
-          alt="شعار فندق غرناطة"
+          alt={t("hotelName")}
           width={50}
           height={50}
           className="logo-image"
         />
         <div>
-          <h2>فندق غرناطة</h2>
-          <span>Granada HOTEL</span>
+          <h2>{t("hotelName")}</h2>
+          <span>{t("hotelSub")}</span>
         </div>
       </Link>
 
@@ -67,7 +48,7 @@ export default function Header() {
         </Link>
 
         <Link href="/my-orders" onClick={() => setMenuOpen(false)}>
-          {myOrdersLabel[language] || "طلباتي"}
+          {t("myOrders")}
         </Link>
 
         <Link href="/#contact" onClick={() => setMenuOpen(false)}>
@@ -81,7 +62,7 @@ export default function Header() {
         <button
           className="menu-toggle"
           onClick={() => setMenuOpen(!menuOpen)}
-          aria-label="فتح وإغلاق القائمة"
+          aria-label="Menu"
           aria-expanded={menuOpen}
         >
           {menuOpen ? "X" : "☰"}

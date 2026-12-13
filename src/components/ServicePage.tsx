@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useLanguage } from "./LanguageProvider";
+import { translations } from "../lib/translations";
 
 type ServicePageProps = {
-  title: string;
-  description: string;
-  options?: string[];
+  serviceKey: "rooms" | "laundry" | "cafe" | "hotel";
+  descKey: "roomsDesc" | "laundryDesc" | "cafeDesc" | "hotelDesc";
 };
 
 const pageTexts: Record<string, { heading: string; body: string; back: string }> = {
@@ -42,17 +42,17 @@ const pageTexts: Record<string, { heading: string; body: string; back: string }>
   },
 };
 
-export default function ServicePage({ title, description }: ServicePageProps) {
-  const { language } = useLanguage();
+export default function ServicePage({ serviceKey, descKey }: ServicePageProps) {
+  const { t, language } = useLanguage();
   const currentLang = language || "ar";
   const text = pageTexts[currentLang] || pageTexts.ar;
 
   return (
     <main className="service-page" dir={currentLang === "ar" ? "rtl" : "ltr"}>
       <div className="service-page-header">
-        <span className="section-label">Granada HOTEL</span>
-        <h1>{title}</h1>
-        <p>{description}</p>
+        <span className="section-label">{t("hotelSub")}</span>
+        <h1>{t(serviceKey as keyof typeof translations.ar)}</h1>
+        <p>{t(descKey as keyof typeof translations.ar)}.</p>
       </div>
 
       <div
