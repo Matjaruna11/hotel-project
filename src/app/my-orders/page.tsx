@@ -12,9 +12,9 @@ export default function MyOrdersPage() {
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [guestUrl, setGuestUrl] = useState("/");
-  
 
-   async function loadOrders() {
+
+  async function loadOrders() {
     setLoading(true);
     const currentToken = localStorage.getItem("aljabri_guest_token");
     const allSavedOrders = JSON.parse(
@@ -25,7 +25,7 @@ export default function MyOrdersPage() {
       : [];
 
 
-    {/*الجزء الاول من الكود للاستيراد، الحالات، ودالة جلب الطلبات */}
+    {/*الجزء الاول من الكود للاستيراد، الحالات، ودالة جلب الطلبات */ }
     const results = await Promise.all(
       savedOrders.map(async (saved: any) => {
         try {
@@ -164,7 +164,7 @@ export default function MyOrdersPage() {
             </Link>
           </div>
         )}
-                {/* بطاقات الطلبات */}
+        {/* بطاقات الطلبات */}
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
           {orders.map((order: any) => {
             const st = statusConfig[order.status] || {
@@ -240,17 +240,15 @@ export default function MyOrdersPage() {
                   }}
                 >
                   <span>
-                    <strong style={{ color: "#172b35" }}>{t("roomLabel")}:</strong>{" "}
-                    {order.room_number || order.room?.room_number}
-                  </span>
-                  <span>
                     <strong style={{ color: "#172b35" }}>{t("timeLabel")}:</strong>{" "}
                     {order.created_at
                       ? new Date(order.created_at).toLocaleString(
-                          isRtl ? "ar-SA" : "en-US"
-                        )
+                        isRtl ? "ar-SA" : "en-US",
+                        { timeZone: "Asia/Riyadh" }
+                      )
                       : "—"}
                   </span>
+
                 </div>
 
                 {/* قائمة الأصناف */}

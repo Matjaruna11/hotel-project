@@ -18,36 +18,53 @@ export default function WifiPage() {
   const [wifiPassword, setWifiPassword] = useState("AlJabri2026");
   const [qrSrc, setQrSrc] = useState("");
 
-  useEffect(() => {
-    const token = localStorage.getItem("aljabri_guest_token");
-    if (token) {
-      setIsGuest(true);
-      setBackUrl(`/guest/${token}`);
-    }
+   useEffect(() => {
+    async function checkGuestAndLoadWifi() {
+      const token = localStorage.getItem("aljabri_guest_token");
+      if (!token) {
+        setIsGuest(false);
+        setChecking(false);
+        return;
+      }
 
-    fetch(`${API}/wifi-settings`)
-      .then((r) => r.json())
-      .then((res) => {
+      try {
+        // التحقق الفعلي من الخادم أن رمز الغرفة صالح ونشط ولم ينتهِ
+        const verifyRes = await fetch(`${API}/guest/rooms/${token}`, {
+          headers: { Accept: "application/json" },
+        });
+
+        if (!verifyRes.ok) {
+          localStorage.removeItem("aljabri_guest_token");
+          setIsGuest(false);
+          setChecking(false);
+          return;
+        }
+
+        setIsGuest(true);
+        setBackUrl(`/guest/${token}`);
+
+        const wifiRes = await fetch(`${API}/wifi-settings`);
+        const res = await wifiRes.json();
         const ssid = res?.ssid || "AlJabri_Hotel_Guest";
         const pass = res?.password || "AlJabri2026";
         setNetworkName(ssid);
         setWifiPassword(pass);
-        return QRCode.toDataURL(`WIFI:T:WPA;S:${ssid};P:${pass};;`, {
+
+        const url = await QRCode.toDataURL(`WIFI:T:WPA;S:${ssid};P:${pass};;`, {
           width: 180,
           margin: 1,
         });
-      })
-      .then((url) => {
         if (url) setQrSrc(url);
-      })
-      .catch(() => {
-        QRCode.toDataURL(`WIFI:T:WPA;S:AlJabri_Hotel_Guest;P:AlJabri2026;;`, {
-          width: 180,
-          margin: 1,
-        }).then((url) => setQrSrc(url));
-      })
-      .finally(() => setChecking(false));
+      } catch {
+        setIsGuest(false);
+      } finally {
+        setChecking(false);
+      }
+    }
+
+    checkGuestAndLoadWifi();
   }, []);
+
 
 
   function copyPassword() {

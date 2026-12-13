@@ -85,6 +85,9 @@ export const translations = {
     statusProcessing: "قيد التنفيذ",
     statusCompleted: "مكتمل",
     statusCancelled: "ملغي",
+    checkInTime: "تسجيل الوصول: 18:00",
+    checkOutTime: "المغادرة: 12:00",
+
   },
 
     en: {
@@ -173,6 +176,9 @@ export const translations = {
     statusProcessing: "In Progress",
     statusCompleted: "Completed",
     statusCancelled: "Cancelled",
+    checkInTime: "Check-in: 18:00",
+    checkOutTime: "Check-out: 12:00",
+
   },
 
     fr: {
@@ -261,6 +267,9 @@ export const translations = {
     statusProcessing: "En cours",
     statusCompleted: "Terminé",
     statusCancelled: "Annulé",
+    checkInTime: "Arrivée : 18h00",
+    checkOutTime: "Départ : 12h00",
+
   },
 
     id: {
@@ -349,6 +358,9 @@ export const translations = {
     statusProcessing: "Diproses",
     statusCompleted: "Selesai",
     statusCancelled: "Dibatalkan",
+    checkInTime: "Check-in: 18:00",
+    checkOutTime: "Check-out: 12:00",
+
   },
 
     tr: {
@@ -437,6 +449,9 @@ export const translations = {
     statusProcessing: "Hazırlanıyor",
     statusCompleted: "Tamamlandı",
     statusCancelled: "İptal Edildi",
+    checkInTime: "Giriş: 18:00",
+    checkOutTime: "Çıkış: 12:00",
+
   },
 
     uz: {
@@ -525,6 +540,9 @@ export const translations = {
     statusProcessing: "Jarayonda",
     statusCompleted: "Bajarildi",
     statusCancelled: "Bekor qilindi",
+    checkInTime: "Kirish: 18:00",
+    checkOutTime: "Chiqish: 12:00",
+
   },
 };
 

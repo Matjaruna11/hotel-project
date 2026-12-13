@@ -37,6 +37,11 @@ export default function GuestPage({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const [expiresAt, setExpiresAt] = useState<string | null>(null);
+  const [extending, setExtending] = useState(false);
+  const [extendMsg, setExtendMsg] = useState("");
+
+
   useEffect(() => {
     async function verifyRoom() {
       try {
@@ -53,8 +58,12 @@ export default function GuestPage({
           );
         }
 
+
         setRoom(data.room);
+        if (data.expires_at) setExpiresAt(data.expires_at);
+
         localStorage.setItem("aljabri_guest_token", params.token);
+
 
         const servicesResponse = await fetch(`${API}/services`, {
           headers: { Accept: "application/json" },
@@ -189,7 +198,7 @@ export default function GuestPage({
       setSubmitting(false);
     }
   }
-    if (loading) {
+  if (loading) {
     return (
       <main dir={isRtl ? "rtl" : "ltr"} style={{ paddingTop: 120, textAlign: "center" }}>
         ...
@@ -199,11 +208,94 @@ export default function GuestPage({
 
   if (error) {
     return (
-      <main dir={isRtl ? "rtl" : "ltr"} style={{ paddingTop: 120, textAlign: "center", color: "#dc2626" }}>
-        {error}
+      <main
+        dir={isRtl ? "rtl" : "ltr"}
+        style={{
+          minHeight: "100vh",
+          paddingTop: 130,
+          paddingLeft: 20,
+          paddingRight: 20,
+          background: "#f7f5f0",
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "flex-start",
+        }}
+      >
+        <div
+          style={{
+            maxWidth: 520,
+            width: "100%",
+            background: "#fff",
+            padding: "36px 28px",
+            borderRadius: 16,
+            border: "1px solid #c5a46d",
+            textAlign: "center",
+            boxShadow: "0 4px 20px rgba(0,0,0,0.04)",
+          }}
+        >
+          <div style={{ fontSize: 38, marginBottom: 10 }}>🕛</div>
+          <h2 style={{ color: "#172b35", margin: "0 0 10px" }}>
+            {isRtl ? "انتهت مدة الإقامة المحددة" : "Stay Period Ended"}
+          </h2>
+          <p style={{ color: "#5c6b70", fontSize: 15, lineHeight: 1.6, marginBottom: 22 }}>
+            {error}
+          </p>
+
+          <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
+            <button
+              type="button"
+              disabled={extending}
+              onClick={async () => {
+                setExtending(true);
+                try {
+                  const res = await fetch(`${API}/guest/rooms/${params.token}/extend`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", Accept: "application/json" },
+                    body: JSON.stringify({ nights: 1 }),
+                  });
+                  if (res.ok) {
+                    window.location.reload();
+                  } else {
+                    alert(isRtl ? "يرجى مراجعة الاستقبال لتجديد الإقامة." : "Please contact reception.");
+                  }
+                } finally {
+                  setExtending(false);
+                }
+              }}
+              style={{
+                padding: "11px 22px",
+                background: "#b88a43",
+                color: "#fff",
+                border: "none",
+                borderRadius: 8,
+                cursor: "pointer",
+                fontWeight: "bold",
+                fontSize: 14,
+              }}
+            >
+              {extending ? "..." : isRtl ? "تمديد الإقامة (+1 ليلة)" : "Extend Stay (+1 Night)"}
+            </button>
+
+            <Link
+              href="/"
+              style={{
+                padding: "11px 22px",
+                background: "#172b35",
+                color: "#fff",
+                borderRadius: 8,
+                textDecoration: "none",
+                fontWeight: "bold",
+                fontSize: 14,
+              }}
+            >
+              {t("backToHome")}
+            </Link>
+          </div>
+        </div>
       </main>
     );
   }
+
 
   return (
     <div style={{ background: "#f7f5f0", minHeight: "100vh", paddingTop: 110, paddingBottom: 70 }}>
@@ -231,12 +323,103 @@ export default function GuestPage({
           <span style={{ color: "#b88a43", fontSize: 13, letterSpacing: 1 }}>
             {t("hotelSub")} • SMART GUEST SERVICE
           </span>
-          <h1 style={{ color: "#172b35", margin: "10px 0 6px", fontSize: 28 }}>
+          <h1 style={{ color: "#172b35", margin: "14px 0 12px", fontSize: 28, lineHeight: 1.4 }}>
             {t("welcome")}
           </h1>
-          <h2 style={{ color: "#b88a43", margin: "0 0 18px", fontSize: 22 }}>
+          <h2 style={{ color: "#b88a43", margin: "0 0 22px", fontSize: 22, fontWeight: "bold" }}>
             {t("roomLabel")} {room?.room_number}
           </h2>
+
+          {/* شريط مواعيد الإقامة وتنبيه التمديد المدمج بأناقة */}
+          <div
+            style={{
+              maxWidth: 560,
+              margin: "0 auto 20px",
+              padding: "12px 18px",
+              background: "#faf7f0",
+              borderRadius: 12,
+              border: "1px solid #e4d7c0",
+              display: "flex",
+              flexDirection: "column",
+              gap: 10,
+              fontSize: 13,
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "center", gap: 18, flexWrap: "wrap", color: "#5c6b70" }}>
+              <span>🕒 {isRtl ? "الوصول: 18:00" : "Check-in: 18:00"}</span>
+              <span>•</span>
+              <span>🕛 {isRtl ? "المغادرة: 12:00" : "Check-out: 12:00"}</span>
+            </div>
+
+            {expiresAt && (
+              <div
+                style={{
+                  paddingTop: 10,
+                  borderTop: "1px dashed #d8c7a8",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: 10,
+                }}
+              >
+                <span style={{ color: "#172b35" }}>
+                  {isRtl ? "تنتهي إقامتك الحالية:" : "Stay valid until:"}{" "}
+                  <strong dir="ltr" style={{ color: "#b88a43" }}>
+                    {new Date(expiresAt).toLocaleString(isRtl ? "ar-SA" : "en-US", {
+                      timeZone: "Asia/Riyadh",
+                      month: "short",
+                      day: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </strong>
+                </span>
+
+                <button
+                  type="button"
+                  disabled={extending}
+                  onClick={async () => {
+                    setExtending(true);
+                    try {
+                      const res = await fetch(`${API}/guest/rooms/${params.token}/extend`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json", Accept: "application/json" },
+                        body: JSON.stringify({ nights: 1 }),
+                      });
+                      const data = await res.json();
+                      if (res.ok && data.expires_at) {
+                        setExpiresAt(data.expires_at);
+                        setExtendMsg(isRtl ? "✓ تم تجديد إقامتك وصلاحية الباركود بنجاح" : "✓ Stay & QR extended successfully");
+                        setTimeout(() => setExtendMsg(""), 4000);
+                      }
+                    } finally {
+                      setExtending(false);
+                    }
+                  }}
+                  style={{
+                    padding: "6px 14px",
+                    background: "#fff",
+                    color: "#172b35",
+                    border: "1px solid #c5a46d",
+                    borderRadius: 20,
+                    cursor: "pointer",
+                    fontWeight: "bold",
+                    fontSize: 12,
+                  }}
+                >
+                  {extending ? "..." : isRtl ? "تمديد الإقامة (+1 ليلة)" : "Extend Stay (+1 Night)"}
+                </button>
+              </div>
+            )}
+
+            {extendMsg && (
+              <div style={{ color: "#15803d", fontWeight: "bold", fontSize: 12 }}>
+                {extendMsg}
+              </div>
+            )}
+          </div>
+
           <p style={{ color: "#5c6b70", marginBottom: 20 }}>
             {t("everythingDesc")}
           </p>
@@ -331,7 +514,7 @@ export default function GuestPage({
               );
             })}
         </div>
-                {serviceLoading && (
+        {serviceLoading && (
           <p style={{ marginTop: 30, color: "#172b35", fontWeight: "bold" }}>
             ...
           </p>
@@ -540,7 +723,7 @@ export default function GuestPage({
             ))}
           </div>
         )}
-                {/* سلة الطلبات */}
+        {/* سلة الطلبات */}
         <div
           style={{
             marginTop: 40,

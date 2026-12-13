@@ -179,6 +179,11 @@ export default function Home() {
               <span>{cardText.scanSub}</span>
               <h3>{cardText.scanTitle}</h3>
               <p>{cardText.scanDesc}</p>
+              <div style={{ marginTop: 12, paddingTop: 10, borderTop: "1px solid rgba(197, 164, 109, 0.3)", fontSize: 12, color: "#c5a46d", display: "flex", justifyContent: "space-between", gap: 10 }}>
+              <span>🕒 {t("checkInTime")}</span>
+              <span>🕛 {t("checkOutTime")}</span>
+              </div>
+
             </>
           )}
         </div>

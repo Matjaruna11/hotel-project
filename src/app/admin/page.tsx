@@ -6,6 +6,7 @@ const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
 
 export default function AdminPage() {
   const [reportDate, setReportDate] = useState("");
+  const [reportToDate, setReportToDate] = useState("");
 
   const [token, setToken] = useState("");
   const [user, setUser] = useState<any>(null);
@@ -282,7 +283,7 @@ export default function AdminPage() {
     }
   }
 
-  
+
 
   useEffect(() => {
     const savedToken = token || localStorage.getItem("aljabri_admin_token") || "";
@@ -546,6 +547,10 @@ export default function AdminPage() {
 
 
             <h2 className="section-title">إدارة حالات الغرف ورموز QR</h2>
+            <p style={{ color: "#8a6a37", fontSize: 13, margin: "-10px 0 18px" }}>
+              🕒 مواعيد الفندق المعتمدة: <strong>تسجيل الوصول الساعة 18:00</strong> | <strong>المغادرة الساعة 12:00</strong>
+            </p>
+
             {qrImage && (
               <div className="qr-result">
                 <h3>رمز QR للغرفة {qrRoom}</h3>
@@ -598,7 +603,7 @@ export default function AdminPage() {
                         </>
                       )}
 
-                      {(isAdmin || isHousekeeping) && (
+                      {(isAdmin || isHousekeeping) && room.operational_status === "needs_cleaning" && (
                         <button
                           style={{ padding: "8px 12px", borderRadius: 8, border: "none", background: "#dcfce7", color: "#15803d", fontWeight: "bold", cursor: "pointer" }}
                           onClick={() => updateRoomStatus(room.id, "available")}
@@ -813,54 +818,122 @@ export default function AdminPage() {
           </>
         )}
 
-        {section === "التقارير والإحصائيات" && isAdmin && (
-          <>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: 20 }}>
-              <h2 className="section-title" style={{ margin: 0 }}>تقارير التشغيل والأداء</h2>
-              <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-                             <input
-                  type="date"
-                  value={reportDate}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setReportDate(val);
-                    if (!val) {
-                      loadDashboard();
-                    } else {
-                      setOrders((prev) => prev.filter((o) => o.created_at?.startsWith(val)));
-                    }
-                  }}
-                  style={{ padding: "8px 12px", borderRadius: 8, border: "1px solid #ddd" }}
-                />
-                <button
-                  className="navy-btn"
-                  onClick={async () => {
-                    const urlQuery = reportDate ? `?date=${reportDate}` : "";
-                    const res = await fetch(`${API}/admin/reports/export${urlQuery}`, {
-                      headers: { Authorization: `Bearer ${token}` },
-                    });
-                    const blob = await res.blob();
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement("a");
-                    a.href = url;
-                    a.download = `aljabri-orders-${reportDate || new Date().toISOString().slice(0, 10)}.csv`;
-                    a.click();
-                  }}
-                >
-                  📥 تصدير البيانات من الخادم (CSV)
-                </button>
+        {section === "التقارير والإحصائيات" && isAdmin && (() => {
+          const filteredReportOrders = orders.filter((o) => {
+            const d = o.created_at ? o.created_at.slice(0, 10) : "";
+            if (reportDate && d < reportDate) return false;
+            if (reportToDate && d > reportToDate) return false;
+            return true;
+          });
 
+          const reportRevenue = filteredReportOrders
+            .filter((o) => o.status !== "cancelled")
+            .reduce((sum, o) => sum + Number(o.total_amount || 0), 0);
 
+          return (
+            <>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: 20 }}>
+                <h2 className="section-title" style={{ margin: 0 }}>التقارير المالية والتشغيلية</h2>
+                <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+                  <label style={{ fontSize: 13 }}>
+                    من:{" "}
+                    <input
+                      type="date"
+                      value={reportDate}
+                      onChange={(e) => setReportDate(e.target.value)}
+                      style={{ padding: "8px 10px", borderRadius: 8, border: "1px solid #ddd" }}
+                    />
+                  </label>
+                  <label style={{ fontSize: 13 }}>
+                    إلى:{" "}
+                    <input
+                      type="date"
+                      value={reportToDate}
+                      onChange={(e) => setReportToDate(e.target.value)}
+                      style={{ padding: "8px 10px", borderRadius: 8, border: "1px solid #ddd" }}
+                    />
+                  </label>
+                  {(reportDate || reportToDate) && (
+                    <button
+                      type="button"
+                      className="gold-btn"
+                      onClick={() => {
+                        setReportDate("");
+                        setReportToDate("");
+                      }}
+                    >
+                      عرض الكل
+                    </button>
+                  )}
+                  <button
+                    className="navy-btn"
+                    onClick={async () => {
+                      const params = new URLSearchParams();
+                      if (reportDate) params.set("from", reportDate);
+                      if (reportToDate) params.set("to", reportToDate);
+                      const qs = params.toString() ? `?${params.toString()}` : "";
+
+                      const res = await fetch(`${API}/admin/reports/export${qs}`, {
+                        headers: { Authorization: `Bearer ${token}` },
+                      });
+                      const blob = await res.blob();
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement("a");
+                      a.href = url;
+                      a.download = `aljabri-financial-report-${new Date().toISOString().slice(0, 10)}.csv`;
+                      a.click();
+                    }}
+                  >
+                    📥 تصدير التقرير المالي (CSV)
+                  </button>
+                </div>
               </div>
-            </div>
-            <div className="stats-grid">
-              <div className="stat-card"><div><p>الطلبات المكتملة</p><strong>{completedOrders.length}</strong></div></div>
-              <div className="stat-card"><div><p>الطلبات قيد التنفيذ</p><strong>{orders.filter((o) => o.status === "processing").length}</strong></div></div>
-              <div className="stat-card"><div><p>متوسط وقت المعالجة</p><strong>{avgMinutes} دقيقة</strong></div></div>
-              <div className="stat-card"><div><p>إجمالي المبيعات</p><strong>{totalRevenue.toFixed(2)} ر.س</strong></div></div>
-            </div>
-          </>
-        )}
+
+              <div className="stats-grid" style={{ marginBottom: 24 }}>
+                <div className="stat-card"><div><p>إجمالي الطلبات (المحددة)</p><strong>{filteredReportOrders.length}</strong></div></div>
+                <div className="stat-card"><div><p>الطلبات المكتملة</p><strong>{filteredReportOrders.filter((o) => o.status === "completed").length}</strong></div></div>
+                <div className="stat-card"><div><p>متوسط وقت المعالجة</p><strong>{avgMinutes} دقيقة</strong></div></div>
+                <div className="stat-card"><div><p>صافي المبيعات</p><strong>{reportRevenue.toFixed(2)} ر.س</strong></div></div>
+              </div>
+
+              <h3 className="section-title">معاينة الفواتير والأسعار التفصيلية</h3>
+              <div className="orders-table-wrap">
+                <table className="orders-table">
+                  <thead>
+                    <tr>
+                      <th>رقم الطلب</th>
+                      <th>الغرفة</th>
+                      <th>الأصناف والأسعار الإفرادية</th>
+                      <th>الإجمالي</th>
+                      <th>التاريخ</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredReportOrders.map((o) => (
+                      <tr key={o.id}>
+                        <td><strong>{o.order_number}</strong></td>
+                        <td>غرفة {o.room?.room_number || "—"}</td>
+                        <td>
+                          {(o.items || []).map((item: any, idx: number) => (
+                            <div key={idx}>
+                              • {item.product_name} × {item.quantity}{" "}
+                              <span style={{ color: "#8a6a37", fontSize: 12 }}>
+                                ({Number(item.unit_price) === 0 ? "مجاناً" : `${item.unit_price} ر.س`})
+                              </span>
+                            </div>
+                          ))}
+                        </td>
+                        <td><strong>{Number(o.total_amount).toFixed(2)} ر.س</strong></td>
+                        <td dir="ltr">{o.created_at ? o.created_at.slice(0, 16).replace("T", " ") : "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          );
+        })()}
+
 
       </section>
 

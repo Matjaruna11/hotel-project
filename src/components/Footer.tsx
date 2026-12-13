@@ -25,6 +25,11 @@ export default function Footer() {
 
       <p>{t("footerTagline")}.</p>
 
+      <p style={{ color: "#c5a46d", fontSize: 13, marginTop: 6 }}>
+         🕒 {t("checkInTime")} &nbsp;•&nbsp; 🕛 {t("checkOutTime")}
+      </p>
+
+
       <div
         style={{
           display: "flex",
