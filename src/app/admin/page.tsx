@@ -2,9 +2,11 @@
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 
-const API = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0";
+const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
 
 export default function AdminPage() {
+  const [reportDate, setReportDate] = useState("");
+
   const [token, setToken] = useState("");
   const [user, setUser] = useState<any>(null);
   const [email, setEmail] = useState("");
@@ -18,7 +20,6 @@ export default function AdminPage() {
   const [services, setServices] = useState<any[]>([]);
   const [staff, setStaff] = useState<any[]>([]);
 
-  //حالات الغرف و QR
   const [qrImage, setQrImage] = useState("");
   const [qrUrl, setQrUrl] = useState("");
   const [qrRoom, setQrRoom] = useState("");
@@ -26,17 +27,18 @@ export default function AdminPage() {
   const [newRoomNum, setNewRoomNum] = useState("");
   const [newRoomFloor, setNewRoomFloor] = useState("");
 
-  // حالات إضافة منتج  او خدمة جديدة 
   const [newProdCat, setNewProdCat] = useState("");
   const [newProdNameAr, setNewProdNameAr] = useState("");
   const [newProdNameEn, setNewProdNameEn] = useState("");
   const [newProdPrice, setNewProdPrice] = useState("");
 
-  // حالات إضافة موظف جديد
   const [staffName, setStaffName] = useState("");
   const [staffEmail, setStaffEmail] = useState("");
   const [staffPass, setStaffPass] = useState("");
-  const [staffRole, setStaffRole] = useState("employee");
+  const [staffRole, setStaffRole] = useState("receptionist");
+
+  const [wifiSsid, setWifiSsid] = useState("AlJabri_Hotel_Guest");
+  const [wifiPass, setWifiPass] = useState("AlJabri2026");
 
 
   async function request(path: string, options: RequestInit = {}) {
@@ -49,70 +51,85 @@ export default function AdminPage() {
         ...options.headers,
       },
     });
-
     const result = await response.json();
-
     if (!response.ok) {
       throw new Error(result.message || "حدث خطأ في الاتصال");
     }
-
     return result;
   }
 
+  /*جلب البيانات وعمليات الغرف و QR من بداية دالة (loadDashboard) */
   async function loadDashboard(currentToken = token) {
+    if (!currentToken) return;
     const headers = {
       Accept: "application/json",
       Authorization: `Bearer ${currentToken}`,
     };
 
-    const [me, orderData, roomData, serviceData, userData] = await Promise.all([
-      fetch(`${API}/admin/me`, { headers }),
+    /*لجلب بيانات الواي فاي*/
+    fetch(`${API}/wifi-settings`).then((r) => r.json()).then((w) => {
+      if (w?.ssid) setWifiSsid(w.ssid);
+      if (w?.password) setWifiPass(w.password);
+    }).catch(() => { });
+
+
+    const meRes = await fetch(`${API}/admin/me`, { headers });
+    if (meRes.status === 401 || meRes.status === 403) {
+      throw new Error("انتهت جلسة الدخول أو لا تملكين صلاحية الإدارة");
+    }
+    const meResult = await meRes.json();
+    const currentUser = meResult.user || meResult.data || meResult;
+    setUser(currentUser);
+
+    const isSuperAdmin = currentUser?.role === "admin";
+
+    const [orderData, roomData, serviceData, userData] = await Promise.all([
       fetch(`${API}/admin/orders`, { headers }),
       fetch(`${API}/admin/rooms`, { headers }),
       fetch(`${API}/admin/services`, { headers }),
-      fetch(`${API}/admin/users`, { headers }),
+      isSuperAdmin ? fetch(`${API}/admin/users`, { headers }) : Promise.resolve(null),
     ]);
 
-    if ([me, orderData, roomData, serviceData].some((r) => r.status === 401 || r.status === 403)) {
-      throw new Error("انتهت جلسة الدخول أو لا تملكين صلاحية الإدارة");
-    }
+    const [orderResult, roomResult, serviceResult, userResult] = await Promise.all([
+      orderData.ok ? orderData.json() : { data: [] },
+      roomData.ok ? roomData.json() : { data: [] },
+      serviceData.ok ? serviceData.json() : { data: [] },
+      userData && userData.ok ? userData.json() : { data: [] },
+    ]);
 
-    if (![me, orderData, roomData, serviceData].every((r) => r.ok)) {
-      throw new Error("تعذر تحميل بيانات لوحة الإدارة");
-    }
-
-    const [meResult, orderResult, roomResult, serviceResult, userResult] =
-      await Promise.all([
-        me.json(),
-        orderData.json(),
-        roomData.json(),
-        serviceData.json(),
-        userData.ok ? userData.json() : { data: [] },
-      ]);
-
-    setUser(meResult.user || meResult.data || meResult);
     setOrders(orderResult.data?.data || orderResult.data || []);
     setRooms(roomResult.data?.data || roomResult.data || []);
     setServices(serviceResult.data?.data || serviceResult.data || []);
     setStaff(userResult.data || []);
   }
 
-  /*لكل غرفة دالة انشاء صورة لرمز ال QR*/
   async function generateRoomQR(room: any) {
     setQrLoading(true);
     setQrImage("");
     setQrUrl("");
-
     try {
       const result = await request(`/admin/rooms/${room.id}/qr`, { method: "POST" });
       const image = await QRCode.toDataURL(result.qr_url, { width: 280, margin: 2 });
       setQrImage(image);
       setQrUrl(result.qr_url);
       setQrRoom(room.room_number);
+      await loadDashboard();
     } catch (err: any) {
       alert(err.message);
     } finally {
       setQrLoading(false);
+    }
+  }
+
+  async function updateRoomStatus(roomId: number, operational_status: string) {
+    try {
+      await request(`/admin/rooms/${roomId}`, {
+        method: "PUT",
+        body: JSON.stringify({ operational_status }),
+      });
+      await loadDashboard();
+    } catch (err: any) {
+      alert(err.message);
     }
   }
 
@@ -133,6 +150,7 @@ export default function AdminPage() {
     }
   }
 
+  /*تسجيل الدخول والخروج، تحديث الطلبات، وإدارة الخدمات والأسعار */
   async function login(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
@@ -147,12 +165,12 @@ export default function AdminPage() {
       if (!response.ok || !result.token) {
         throw new Error(result.message || "بيانات الدخول غير صحيحة");
       }
-      localStorage.setItem("granada_admin_token", result.token);
+      localStorage.setItem("aljabri_admin_token", result.token);
       setToken(result.token);
       await loadDashboard(result.token);
     } catch (err: any) {
       setError(err.message || "تعذر تسجيل الدخول");
-      localStorage.removeItem("granada_admin_token");
+      localStorage.removeItem("aljabri_admin_token");
     } finally {
       setLoading(false);
     }
@@ -162,7 +180,7 @@ export default function AdminPage() {
     try {
       await request("/admin/logout", { method: "POST" });
     } catch { }
-    localStorage.removeItem("granada_admin_token");
+    localStorage.removeItem("aljabri_admin_token");
     setToken("");
     setUser(null);
     setOrders([]);
@@ -233,6 +251,8 @@ export default function AdminPage() {
     }
   }
 
+  /*إدارة الموظفين، تصدير التقارير CSV، والتحديث التلقائي (useEffect) */
+
   async function addStaffUser(e: React.FormEvent) {
     e.preventDefault();
     try {
@@ -270,16 +290,7 @@ export default function AdminPage() {
       cancelled: "ملغي",
     };
 
-    const headers = [
-      "رقم الطلب",
-      "الغرفة",
-      "الأصناف المطلوبة",
-      "الملاحظات",
-      "الإجمالي (ر.س)",
-      "الحالة",
-      "تاريخ الطلب",
-    ];
-
+    const headers = ["رقم الطلب", "الغرفة", "الأصناف المطلوبة", "الملاحظات", "الإجمالي (ر.س)", "الحالة", "تاريخ الطلب"];
     const rows = orders.map((o) => [
       o.order_number,
       o.room?.room_number || "",
@@ -295,28 +306,80 @@ export default function AdminPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `granada-orders-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `aljabri-orders-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
   }
 
-
-  // تحديث تلقائي كل 20 ثانية للتنبيهات الداخلية الفورية
   useEffect(() => {
-    const savedToken = localStorage.getItem("granada_admin_token");
-    if (savedToken) {
-      setToken(savedToken);
-      loadDashboard(savedToken).catch(() => {
-        localStorage.removeItem("granada_admin_token");
-        setToken("");
-      });
-      const interval = setInterval(() => {
-        loadDashboard(savedToken).catch(() => { });
-      }, 20000);
-      return () => clearInterval(interval);
-    }
-  }, []);
+    const savedToken = token || localStorage.getItem("aljabri_admin_token") || "";
+    if (!savedToken) return;
 
-  // حساب الإحصائيات ومتوسط وقت المعالجة
+    if (!token) {
+      setToken(savedToken);
+    }
+
+    loadDashboard(savedToken).catch(() => {
+      localStorage.removeItem("aljabri_admin_token");
+      setToken("");
+    });
+
+    const interval = setInterval(() => {
+      loadDashboard(savedToken).catch(() => { });
+    }, 20000);
+
+    return () => clearInterval(interval);
+  }, [token]);
+
+  /* تعريف الأدوار الأربعة، الإحصائيات، وواجهة تسجيل الدخول */
+
+  const roleLabels: Record<string, string> = {
+    admin: "مدير النظام / المدير العام",
+    receptionist: "موظف الاستقبال والحجوزات",
+    housekeeping: "مشرف التدبير المنزلي",
+    maintenance: "مسؤول الصيانة",
+  };
+
+  const roomStatusLabels: Record<string, { text: string; bg: string; color: string }> = {
+    available: { text: "● متاحة وجاهزة", bg: "#dcfce7", color: "#15803d" },
+    occupied: { text: "● مشغولة بنزيل", bg: "#dbeafe", color: "#1d4ed8" },
+    needs_cleaning: { text: "● تحتاج تنظيف", bg: "#fef3c7", color: "#b45309" },
+    maintenance: { text: "● تحت الصيانة (خارج الخدمة)", bg: "#fee2e2", color: "#b91c1c" },
+  };
+
+  const isAdmin = user?.role === "admin";
+  const isReception = user?.role === "receptionist";
+  const isHousekeeping = user?.role === "housekeeping";
+  const isMaintenance = user?.role === "maintenance";
+
+  function isItemForRole(item: any, role: string) {
+    if (role === "admin" || role === "receptionist") return true;
+
+    const serviceSlug = item.product?.category?.service?.slug || "";
+    const sku = item.product?.sku || "";
+    const name = (item.product_name || "").toLowerCase();
+
+    if (role === "maintenance") {
+      return sku === "HOTEL-002" || name.includes("صيانة") || name.includes("maintenance");
+    }
+
+    if (role === "housekeeping") {
+      return (
+        serviceSlug === "room-service" ||
+        name.includes("تنظيف") ||
+        name.includes("تعقيم") ||
+        name.includes("مناشف")
+      );
+    }
+
+    return true;
+  }
+
+  const visibleOrders = orders.filter((order) =>
+    (order.items || []).some((item: any) => isItemForRole(item, user?.role))
+  );
+
+
+
   const completedOrders = orders.filter((o) => o.status === "completed" && o.created_at && o.updated_at);
   const avgMinutes =
     completedOrders.length > 0
@@ -332,33 +395,47 @@ export default function AdminPage() {
     .filter((o) => o.status !== "cancelled")
     .reduce((sum, o) => sum + Number(o.total_amount || 0), 0);
 
-  const newOrdersCount = orders.filter((o) => o.status === "new").length;
+  const newOrdersCount = visibleOrders.filter((o) => o.status === "new").length;
 
-  const stats = [
-    { title: "إجمالي الطلبات", value: orders.length },
-    { title: "الطلبات الجديدة", value: newOrdersCount },
-    { title: "متوسط وقت المعالجة", value: `${avgMinutes} دقيقة` },
-    { title: "إجمالي المبيعات", value: `${totalRevenue.toFixed(2)} ر.س` },
-  ];
+  const stats = isAdmin
+    ? [
+      { title: "إجمالي الطلبات", value: orders.length },
+      { title: "الطلبات الجديدة", value: newOrdersCount },
+      { title: "متوسط وقت المعالجة", value: `${avgMinutes} دقيقة` },
+      { title: "إجمالي المبيعات", value: `${totalRevenue.toFixed(2)} ر.س` },
+    ]
+    : [
+      { title: "الطلبات الجديدة", value: newOrdersCount },
+      { title: "قيد التنفيذ", value: visibleOrders.filter((o) => o.status === "processing").length },
+      { title: "غرف تحتاج تنظيف", value: rooms.filter((r) => r.operational_status === "needs_cleaning").length },
+      { title: "غرف تحت الصيانة", value: rooms.filter((r) => r.operational_status === "maintenance").length },
+    ];
 
   const menu = [
-    { name: "الرئيسية" },
-    { name: "الطلبات" },
-    { name: "الغرف" },
-    { name: "الخدمات والأسعار" },
-    { name: "الموظفين والصلاحيات" },
-    { name: "التقارير والإحصائيات" },
-  ];
+    { name: "الرئيسية", allowed: true },
+    { name: "الطلبات", allowed: true },
+    { name: "الغرف", allowed: true },
+    { name: "الخدمات والأسعار", allowed: isAdmin },
+    { name: "الموظفين والصلاحيات", allowed: isAdmin },
+    { name: "التقارير والإحصائيات", allowed: isAdmin },
+  ].filter((m) => m.allowed);
 
   if (!token || !user) {
     return (
       <main className="admin-login">
         <form className="login-card" onSubmit={login}>
-          <div className="login-logo">✦</div>
-          <h1>فندق غرناطة</h1>
-          <p>لوحة تحكم الإدارة</p>
+
+          <div className="login-logo">
+            <img
+              src="/images/logo.png"
+              alt="شعار فندق الجابري"
+              style={{ width: 75, height: 75, objectFit: "contain", margin: "0 auto" }}
+            />
+          </div>
+          <h1>فندق الجابري</h1>
+          <p>لوحة تحكم الإدارة والتشغيل</p>
           <label>البريد الإلكتروني</label>
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin@example.com" required />
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin@aljabri.com" required />
           <label>كلمة المرور</label>
           <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="كلمة المرور" required />
           {error && <div className="admin-error">{error}</div>}
@@ -381,12 +458,18 @@ export default function AdminPage() {
     );
   }
 
+  /*الشريط الجانبي وأقسام «الرئيسية»، «الطلبات»، و «الغرف» */
+
   return (
     <main className="admin-layout" dir="rtl">
       <aside className="admin-sidebar">
         <div className="admin-brand">
-          <span>✦</span>
-          <h2>غرناطة</h2>
+          <img
+            src="/images/logo.png"
+            alt="شعار فندق الجابري"
+            style={{ width: 52, height: 52, objectFit: "contain", margin: "0 auto 6px" }}
+          />
+          <h2>فندق الجابري</h2>
           <small>إدارة الفندق</small>
         </div>
         <nav>
@@ -412,13 +495,13 @@ export default function AdminPage() {
                 🔔 تنبيه داخلي: {newOrdersCount} طلبات جديدة
               </button>
             )}
-            <span className="admin-badge">{user.role === "admin" ? "مدير النظام" : "موظف استقبال"}</span>
+            <span className="admin-badge">{roleLabels[user.role] || user.role}</span>
           </div>
         </header>
 
         {section === "الرئيسية" && (
           <>
-            <h2 className="section-title">ملخص الفندق</h2>
+            <h2 className="section-title">ملخص التشغيل اليومي</h2>
             <div className="stats-grid">
               {stats.map((item) => (
                 <div className="stat-card" key={item.title}>
@@ -430,7 +513,13 @@ export default function AdminPage() {
               ))}
             </div>
             <h2 className="section-title">أحدث الطلبات</h2>
-            <OrdersTable orders={orders.slice(0, 6)} changeStatus={changeStatus} />
+            <OrdersTable
+              orders={visibleOrders}
+              changeStatus={changeStatus}
+              hidePrices={!isAdmin}
+              itemFilter={(item) => isItemForRole(item, user?.role)}
+            />
+
           </>
         )}
 
@@ -440,25 +529,54 @@ export default function AdminPage() {
               <h2 className="section-title" style={{ margin: 0 }}>إدارة طلبات النزلاء وتفاصيلها</h2>
               <button className="gold-btn" onClick={() => loadDashboard()}>تحديث القائمة ↻</button>
             </div>
-            <OrdersTable orders={orders} changeStatus={changeStatus} />
+            <OrdersTable
+              orders={visibleOrders}
+              changeStatus={changeStatus}
+              hidePrices={!isAdmin}
+              itemFilter={(item) => isItemForRole(item, user?.role)}
+            />
+
           </>
         )}
 
         {section === "الغرف" && (
           <>
-            <h2 className="section-title">إضافة غرفة جديدة</h2>
-            <form className="inline-form" onSubmit={addRoom}>
-              <input placeholder="رقم الغرفة (مثال: 305)" value={newRoomNum} onChange={(e) => setNewRoomNum(e.target.value)} required />
-              <input placeholder="الطابق (مثال: 3)" value={newRoomFloor} onChange={(e) => setNewRoomFloor(e.target.value)} />
-              <button type="submit" className="navy-btn">+ إضافة غرفة</button>
-            </form>
+            {isAdmin && (
+              <>
+                <h2 className="section-title">إضافة غرفة جديدة</h2>
+                <form className="inline-form" onSubmit={addRoom}>
+                  <input placeholder="رقم الغرفة (مثال: 305)" value={newRoomNum} onChange={(e) => setNewRoomNum(e.target.value)} required />
+                  <input placeholder="الطابق (مثال: 3)" value={newRoomFloor} onChange={(e) => setNewRoomFloor(e.target.value)} />
+                  <button type="submit" className="navy-btn">+ إضافة غرفة</button>
+                </form>
+              </>
+            )}
 
-            <h2 className="section-title">الغرف المسجلة</h2>
+            {isReception && (
+              <div style={{ marginBottom: 16 }}>
+                <button
+                  type="button"
+                  className="navy-btn"
+                  onClick={async () => {
+                    const image = await QRCode.toDataURL(`WIFI:T:WPA;S:${wifiSsid};P:${wifiPass};;`, { width: 260, margin: 2 });
+                    setQrImage(image);
+                    setQrRoom(`شبكة الواي فاي (${wifiSsid})`);
+                    setQrUrl("");
+                  }}
+                >
+                  📶 عرض رمز QR لشبكة الواي فاي للنزيل
+                </button>
+              </div>
+            )}
+
+
+
+            <h2 className="section-title">إدارة حالات الغرف ورموز QR</h2>
             {qrImage && (
               <div className="qr-result">
                 <h3>رمز QR للغرفة {qrRoom}</h3>
                 <img src={qrImage} alt={`QR الغرفة ${qrRoom}`} />
-                <p>امسحي الرمز لفتح صفحة النزيل.</p>
+                <p>امسح الرمز لفتح صفحة النزيل.</p>
                 <div style={{ display: "flex", gap: 10, justifyContent: "center", margin: "12px 0" }}>
                   <a href={qrImage} download={`room-${qrRoom}-qr.png`} className="gold-btn">تحميل صورة QR</a>
                   <button className="navy-btn" onClick={() => setQrImage("")}>إغلاق</button>
@@ -468,22 +586,95 @@ export default function AdminPage() {
             )}
 
             <div className="data-grid">
-              {rooms.map((room) => (
-                <div className="data-card" key={room.id}>
-                  <span>🛏️</span>
-                  <h3>غرفة {room.room_number}</h3>
-                  <p>الطابق: {room.floor || "غير محدد"}</p>
-                  <small>{room.is_active ? "نشطة" : "غير نشطة"}</small>
-                  <button className="gold-btn" style={{ display: "block", width: "100%", marginTop: 14 }} onClick={() => generateRoomQR(room)} disabled={qrLoading}>
-                    إنشاء رمز QR
-                  </button>
-                </div>
-              ))}
+              {rooms.map((room) => {
+                const st = roomStatusLabels[room.operational_status] || roomStatusLabels.available;
+                return (
+                  <div className="data-card" key={room.id}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <h3 style={{ margin: 0 }}>🛏️ غرفة {room.room_number}</h3>
+                      <span style={{ background: st.bg, color: st.color, padding: "4px 10px", borderRadius: 14, fontSize: 12, fontWeight: "bold" }}>
+                        {st.text}
+                      </span>
+                    </div>
+                    <p>الطابق: {room.floor || "غير محدد"}</p>
+
+                    <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 12 }}>
+                      {(isAdmin || isReception) && (
+                        <>
+                          <button
+                            className="gold-btn"
+                            style={{
+                              width: "100%",
+                              /* لن يستطيع موظف الاستقبال تسكين نزيل في الغرفة إلا بعد أن يضغط مشرف التدبير المنزلي على ✓ تم التنظيف (الغرفة جاهزة) وتتحول حالتها إلى ● متاحة وجاهزة*/
+                              opacity: room.operational_status === "maintenance" || room.operational_status === "needs_cleaning" ? 0.5 : 1,
+                              cursor: room.operational_status === "maintenance" || room.operational_status === "needs_cleaning" ? "not-allowed" : "pointer",
+                            }}
+                            onClick={() => generateRoomQR(room)}
+                            disabled={qrLoading || room.operational_status === "maintenance"}
+                          >
+                            تسجيل دخول (Check-in) وإنشاء QR
+                          </button>
+                          <button
+                            className="navy-btn"
+                            style={{ width: "100%" }}
+                            onClick={() => updateRoomStatus(room.id, "needs_cleaning")}
+                          >
+                            تسجيل خروج (Check-out) ← للتنظيف
+                          </button>
+                        </>
+                      )}
+
+                      {(isAdmin || isHousekeeping) && (
+                        <button
+                          style={{ padding: "8px 12px", borderRadius: 8, border: "none", background: "#dcfce7", color: "#15803d", fontWeight: "bold", cursor: "pointer" }}
+                          onClick={() => updateRoomStatus(room.id, "available")}
+                        >
+                          ✓ تم التنظيف (الغرفة جاهزة)
+                        </button>
+                      )}
+
+                      {(isAdmin || isMaintenance) && (
+                        room.operational_status === "maintenance" ? (
+                          <button
+                            style={{ padding: "8px 12px", borderRadius: 8, border: "none", background: "#dcfce7", color: "#15803d", fontWeight: "bold", cursor: "pointer" }}
+                            onClick={() => updateRoomStatus(room.id, "available")}
+                          >
+                            ✓ تم الإصلاح (إعادة للخدمة)
+                          </button>
+                        ) : (
+                          <button
+                            style={{ padding: "8px 12px", borderRadius: 8, border: "none", background: "#fee2e2", color: "#b91c1c", fontWeight: "bold", cursor: "pointer" }}
+                            onClick={() => updateRoomStatus(room.id, "maintenance")}
+                          >
+                            ⚠️ وضع تحت الصيانة (خارج الخدمة)
+                          </button>
+                        )
+                      )}
+
+                      {isAdmin && (
+                        <button
+                          style={{ padding: "7px 12px", borderRadius: 8, border: "1px solid #fecaca", background: "#fff", color: "#b91c1c", fontSize: 12, cursor: "pointer" }}
+                          onClick={async () => {
+                            if (!confirm(`هل أنت متأكد من حذف غرفة ${room.room_number}؟`)) return;
+                            await request(`/admin/rooms/${room.id}`, { method: "DELETE" });
+                            await loadDashboard();
+                          }}
+                        >
+                          🗑 حذف الغرفة
+                        </button>
+                      )}
+
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </>
         )}
 
-        {section === "الخدمات والأسعار" && (
+        {/* قسم «الخدمات والأسعار» الخاص بالمدير العام */}
+
+        {section === "الخدمات والأسعار" && isAdmin && (
           <>
             <h2 className="section-title">إضافة صنف أو خدمة جديدة</h2>
             <form className="inline-form" onSubmit={addNewProduct}>
@@ -518,6 +709,42 @@ export default function AdminPage() {
                       }}
                     >
                       {service.is_active ? "إيقاف الخدمة" : "تفعيل الخدمة"}
+
+                      {service.slug === "wifi" && (
+                        <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 10 }}>
+                          <label style={{ fontSize: 13, color: "#5c6b70" }}>
+                            اسم الشبكة (SSID):
+                            <input
+                              value={wifiSsid}
+                              onChange={(e) => setWifiSsid(e.target.value)}
+                              style={{ width: "100%", marginTop: 4, padding: "8px 10px", border: "1px solid #ddd", borderRadius: 6 }}
+                            />
+                          </label>
+                          <label style={{ fontSize: 13, color: "#5c6b70" }}>
+                            كلمة المرور الحالية:
+                            <input
+                              value={wifiPass}
+                              onChange={(e) => setWifiPass(e.target.value)}
+                              style={{ width: "100%", marginTop: 4, padding: "8px 10px", border: "1px solid #ddd", borderRadius: 6 }}
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            className="gold-btn"
+                            style={{ marginTop: 4 }}
+                            onClick={async () => {
+                              await request("/admin/wifi-settings", {
+                                method: "PUT",
+                                body: JSON.stringify({ ssid: wifiSsid, password: wifiPass }),
+                              });
+                              alert("تم تحديث كلمة مرور الواي فاي ورمز QR تلقائياً!");
+                            }}
+                          >
+                            حفظ وتحديث QR
+                          </button>
+                        </div>
+                      )}
+
                     </button>
                   </div>
 
@@ -552,29 +779,32 @@ export default function AdminPage() {
             </div>
           </>
         )}
+        {/* قسم «الموظفين والصلاحيات» وقسم «التقارير والإحصائيات»*/}
 
-        {section === "الموظفين والصلاحيات" && (
+        {section === "الموظفين والصلاحيات" && isAdmin && (
           <>
-            <h2 className="section-title">إضافة حساب موظف أو مشرف</h2>
+            <h2 className="section-title">إضافة حساب موظف وتحديد دوره</h2>
             <form className="inline-form" onSubmit={addStaffUser}>
               <input placeholder="اسم الموظف" value={staffName} onChange={(e) => setStaffName(e.target.value)} required />
               <input type="email" placeholder="البريد الإلكتروني" value={staffEmail} onChange={(e) => setStaffEmail(e.target.value)} required />
               <input type="password" placeholder="كلمة المرور" value={staffPass} onChange={(e) => setStaffPass(e.target.value)} required />
               <select value={staffRole} onChange={(e) => setStaffRole(e.target.value)}>
-                <option value="employee">موظف استقبال / تشغيل</option>
-                <option value="admin">مدير نظام (Admin)</option>
+                <option value="receptionist">موظف الاستقبال والحجوزات</option>
+                <option value="housekeeping">مشرف التدبير المنزلي</option>
+                <option value="maintenance">مسؤول الصيانة</option>
+                <option value="admin">مدير النظام / المدير العام</option>
               </select>
               <button type="submit" className="navy-btn">+ إضافة موظف</button>
             </form>
 
-            <h2 className="section-title">قائمة المستخدمين والصلاحيات</h2>
+            <h2 className="section-title">قائمة طاقم الفندق والصلاحيات</h2>
             <div className="orders-table-wrap">
               <table className="orders-table">
                 <thead>
                   <tr>
                     <th>الاسم</th>
                     <th>البريد الإلكتروني</th>
-                    <th>الصلاحية</th>
+                    <th>الدور الوظيفي</th>
                     <th>حالة الحساب</th>
                     <th>إجراء</th>
                   </tr>
@@ -584,11 +814,10 @@ export default function AdminPage() {
                     <tr key={u.id}>
                       <td><strong>{u.name}</strong></td>
                       <td>{u.email}</td>
-                      <td>{u.role === "admin" ? "مدير نظام" : "موظف استقبال"}</td>
+                      <td>{roleLabels[u.role] || u.role}</td>
                       <td style={{ color: u.is_active ? "#16a34a" : "#dc2626", fontWeight: "bold" }}>
                         {u.is_active ? "نشط" : "موقوف"}
                       </td>
-
                       <td>
                         {u.id === user.id ? (
                           <span style={{ color: "#8a9392", fontSize: 12 }}>حسابك الحالي</span>
@@ -602,7 +831,6 @@ export default function AdminPage() {
                           </button>
                         )}
                       </td>
-
                     </tr>
                   ))}
                 </tbody>
@@ -611,11 +839,45 @@ export default function AdminPage() {
           </>
         )}
 
-        {section === "التقارير والإحصائيات" && (
+        {section === "التقارير والإحصائيات" && isAdmin && (
           <>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: 20 }}>
               <h2 className="section-title" style={{ margin: 0 }}>تقارير التشغيل والأداء</h2>
-              <button className="navy-btn" onClick={exportOrdersCSV}>📥 تصدير البيانات (Excel / CSV)</button>
+              <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+                             <input
+                  type="date"
+                  value={reportDate}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setReportDate(val);
+                    if (!val) {
+                      loadDashboard();
+                    } else {
+                      setOrders((prev) => prev.filter((o) => o.created_at?.startsWith(val)));
+                    }
+                  }}
+                  style={{ padding: "8px 12px", borderRadius: 8, border: "1px solid #ddd" }}
+                />
+                <button
+                  className="navy-btn"
+                  onClick={async () => {
+                    const urlQuery = reportDate ? `?date=${reportDate}` : "";
+                    const res = await fetch(`${API}/admin/reports/export${urlQuery}`, {
+                      headers: { Authorization: `Bearer ${token}` },
+                    });
+                    const blob = await res.blob();
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = `aljabri-orders-${reportDate || new Date().toISOString().slice(0, 10)}.csv`;
+                    a.click();
+                  }}
+                >
+                  📥 تصدير البيانات من الخادم (CSV)
+                </button>
+
+
+              </div>
             </div>
             <div className="stats-grid">
               <div className="stat-card"><div><p>الطلبات المكتملة</p><strong>{completedOrders.length}</strong></div></div>
@@ -625,7 +887,11 @@ export default function AdminPage() {
             </div>
           </>
         )}
+
       </section>
+
+      {/* التنسيقات <style jsx global> ومكون جدول الطلبات OrdersTable*/}
+
       <style jsx global>{`
         .admin-layout { min-height: 100vh; display: flex; background: #f5f5f2; color: #26373d; font-family: inherit; }
         .admin-sidebar { width: 245px; flex-shrink: 0; background: #172b35; color: white; padding: 25px 16px; display: flex; flex-direction: column; min-height: 100vh; }
@@ -642,7 +908,7 @@ export default function AdminPage() {
         .admin-header { display: flex; align-items: center; justify-content: space-between; gap: 15px; background: white; padding: 20px 25px; border-radius: 12px; margin-bottom: 30px; }
         .admin-header h1 { margin: 0 0 6px; color: #172b35; }
         .admin-header p { margin: 0; color: #8a9392; }
-        .admin-badge { background: #f5eddf; color: #806338; padding: 10px 16px; border-radius: 20px; }
+        .admin-badge { background: #f5eddf; color: #806338; padding: 10px 16px; border-radius: 20px; font-weight: bold; }
         .alert-pill { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; padding: 9px 14px; border-radius: 20px; font-size: 13px; font-weight: bold; cursor: pointer; }
         .section-title { font-size: 19px; margin: 25px 0 18px; }
         .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
@@ -651,10 +917,8 @@ export default function AdminPage() {
         .stat-card p { margin: 0 0 8px; color: #8a9392; font-size: 14px; }
         .stat-card strong { font-size: 25px; color: #172b35; }
         .data-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-        .data-card > span { font-size: 28px; }
         .data-card h3 { color: #172b35; }
         .data-card p { color: #8a9392; }
-        .data-card small { color: #8a6a37; }
         .inline-form { display: flex; gap: 10px; flex-wrap: wrap; background: white; padding: 16px; border-radius: 12px; margin-bottom: 20px; border: 1px solid #eee; }
         .inline-form input, .inline-form select { padding: 10px 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 13px; }
         .navy-btn { background: #172b35; color: white; border: none; padding: 9px 16px; border-radius: 8px; cursor: pointer; font-size: 13px; text-decoration: none; }
@@ -689,7 +953,17 @@ export default function AdminPage() {
   );
 }
 
-function OrdersTable({ orders, changeStatus }: { orders: any[]; changeStatus: (id: number, status: string) => void }) {
+function OrdersTable({
+  orders,
+  changeStatus,
+  hidePrices = false,
+  itemFilter,
+}: {
+  orders: any[];
+  changeStatus: (id: number, status: string) => void;
+  hidePrices?: boolean;
+  itemFilter?: (item: any) => boolean;
+}) {
   const names: Record<string, string> = { new: "جديد", processing: "قيد التنفيذ", completed: "مكتمل", cancelled: "ملغي" };
 
   return (
@@ -703,7 +977,7 @@ function OrdersTable({ orders, changeStatus }: { orders: any[]; changeStatus: (i
               <th>رقم الطلب</th>
               <th>الغرفة</th>
               <th>تفاصيل الطلب والملاحظات</th>
-              <th>الإجمالي</th>
+              {!hidePrices && <th>الإجمالي</th>}
               <th>الحالة</th>
               <th>تحديث الحالة</th>
             </tr>
@@ -714,16 +988,18 @@ function OrdersTable({ orders, changeStatus }: { orders: any[]; changeStatus: (i
                 <td><strong>{order.order_number}</strong></td>
                 <td><strong style={{ color: "#8a6a37" }}>غرفة {order.room?.room_number || "—"}</strong></td>
                 <td>
-                  {(order.items || []).map((item: any, idx: number) => (
-                    <div key={idx}>• {item.product_name} × {item.quantity}</div>
-                  ))}
+                  {(order.items || [])
+                    .filter((item: any) => (itemFilter ? itemFilter(item) : true))
+                    .map((item: any, idx: number) => (
+                      <div key={idx}>• {item.product_name} × {item.quantity}</div>
+                    ))}
                   {order.notes && (
                     <div style={{ marginTop: 6, color: "#b45309", fontSize: 13 }}>
                       📝 ملاحظة: {order.notes}
                     </div>
                   )}
                 </td>
-                <td>{Number(order.total_amount) === 0 ? "مجاني" : `${order.total_amount} ر.س`}</td>
+                {!hidePrices && <td>{Number(order.total_amount) === 0 ? "مجاني" : `${order.total_amount} ر.س`}</td>}
                 <td>{names[order.status] || order.status}</td>
                 <td>
                   <select value={order.status} onChange={(e) => changeStatus(order.id, e.target.value)}>
@@ -741,4 +1017,7 @@ function OrdersTable({ orders, changeStatus }: { orders: any[]; changeStatus: (i
     </div>
   );
 }
+
+
+
 
